@@ -3,6 +3,12 @@
 #include "hsm/mic_dsp.hpp"
 #include "hsm/mixer.hpp"
 #include "hsm/stream200_xlr.hpp"
+#include "osc/config.hpp"
+#include "osc/engine.hpp"
+#include "osc/hercules_xml.hpp"
+#include "osc/lcd_theme.hpp"
+#include "osc/tile_compositor.hpp"
+#include "osc/wasapi_audio.hpp"
 
 #include <conio.h>
 
@@ -920,6 +926,360 @@ int main(int argc, char** argv) {
             std::cout << std::format("[OK] Profil DSP (6 bandes EQ + dynamique, Gain={} dB, +48V={}) applique en {} ms !\n",
                                      prof.micGainDb, prof.phantomPower48V ? "ON" : "OFF", ms);
         }
+        return 0;
+    }
+
+    if (mode == "--run") {
+        using namespace osc;
+        dev.close();
+
+        OpenStreamEngine engine;
+        engine.setDebugLogging(true);
+        std::cout << "\n==================================================================\n";
+        std::cout << "  ETAPE 2.4 : MOTEUR UNIFIE OpenStreamEngine (Phase 2 v0.2.0)\n";
+        std::cout << "==================================================================\n";
+        std::cout << "  Config : " << engine.paths().configFile.string() << "\n";
+        std::cout << "  [Encodeurs 1..4]      Volume reel + Clic Mute/Unmute\n";
+        std::cout << "  [Boutons 1..3]        Media Prec. / Play-Pause / Media Suiv.\n";
+        std::cout << "  [Bouton 4 / Page]     Navigation multi-pages\n";
+        std::cout << "  [touche T]            Changer de theme LCD (sauvegarde %APPDATA%)\n";
+        std::cout << "  [touche L]            Changer source Line-Out (Audience/Creator/Micro/Line-In)\n";
+        std::cout << "  [touche Q]            Quitter\n\n";
+
+        if (!engine.start(&err)) {
+            std::cerr << "[ERREUR ENGINE] " << err << "\n";
+            return 8;
+        }
+
+        const std::array<std::string_view, 4> lineOutCycle = {"audience", "creator", "microphone", "line_in"};
+        size_t loIdx = 0;
+
+        while (true) {
+            if (_kbhit()) {
+                const int ch = _getch();
+                if (ch == 'q' || ch == 'Q') break;
+                if (ch == 't' || ch == 'T') {
+                    engine.cycleLcdTheme();
+                    std::cout << "[THEME] -> " << engine.configCopy().general.lcdTheme << " (enregistre dans config.json)\n";
+                } else if (ch == 'l' || ch == 'L') {
+                    loIdx = (loIdx + 1) % lineOutCycle.size();
+                    engine.setLineOutSource(lineOutCycle[loIdx]);
+                    std::cout << "[LINE-OUT] -> " << lineOutCycle[loIdx] << " (applique en materiel + config.json)\n";
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(40));
+        }
+
+        engine.stop();
+        return 0;
+    }
+
+    if (mode == "--test-audio-tiles") {
+        using namespace osc;
+        using namespace osc::hsm;
+        dev.close();
+
+        std::cout << "\n==================================================================\n";
+        std::cout << "  ETAPE 2.3 : VU-METRES WASAPI REELS SUR LCD 4x3 + CONTROLE AUDIO\n";
+        std::cout << "==================================================================\n";
+        std::cout << "  [Encodeurs 1..4]      Volume reel Windows (Micro / Chat / Game / Music)\n";
+        std::cout << "  [Clic Encodeur 1..4]  Mute / Unmute reel Windows\n";
+        std::cout << "  [Bouton 1 / touche T] Changer de theme LCD\n";
+        std::cout << "  [touche Q]            Quitter\n\n";
+
+        WasapiAudioEngine audio;
+        if (!audio.initialize(&err)) {
+            std::cerr << "[ERREUR WASAPI] " << err << "\n";
+            return 7;
+        }
+
+        const auto hwInit = audio.pollHardwareMeters();
+        std::cout << std::format("[WASAPI] {} endpoints Stream 200 XLR detectes.\n", hwInit.size());
+        const auto appsInit = audio.pollAppSessions();
+        if (!appsInit.empty()) {
+            std::cout << "[WASAPI] Applications audio actives : ";
+            for (size_t i = 0; i < appsInit.size(); ++i) {
+                if (i > 0) std::cout << ", ";
+                std::cout << appsInit[i].id;
+            }
+            std::cout << "\n";
+        }
+
+        TileCompositor compositor;
+        auto cfg = makeDefaultConfig(); // Page 1 already has 4 vertical 1x2 VU-meters + SORTIE 2x1 + MEDIA 2x1
+        size_t themeIdx = 0;
+        std::array<std::string, 4> encSources = {"Microphone", "Chat", "Game", "Music"};
+        std::map<std::string, float> targetVol;
+        std::map<std::string, std::chrono::steady_clock::time_point> lastUserEdit;
+        std::map<std::string, bool> pendingVolWrite;
+        for (const auto& m : hwInit) targetVol[m.id] = m.volume;
+
+        Hsm02DeviceService svc;
+        std::mutex mtx;
+        bool isCreator = true;
+
+        svc.setEventCallback([&](const InputEvent& ev, const Hsm02InputState& st) {
+            std::lock_guard lk(mtx);
+            isCreator = st.isCreatorMode;
+            if (ev.type == InputEvent::Type::BottomButtonGesture && ev.gesture == BottomGesture::ShortPress && ev.index == 0) {
+                themeIdx = (themeIdx + 1) % kLcdThemes.size();
+                std::cout << "[THEME] " << kLcdThemes[themeIdx].displayName << "\n";
+            } else if (ev.type == InputEvent::Type::EncoderRotated && ev.index < 4) {
+                const auto& src = encSources[static_cast<size_t>(ev.index)];
+                // Fine encoder sensitivity (~1-2% per physical detent)
+                float nextVol = std::clamp(targetVol[src] + static_cast<float>(ev.encoderDelta) * 0.0025f, 0.0f, 1.0f);
+                targetVol[src] = nextVol;
+                lastUserEdit[src] = std::chrono::steady_clock::now();
+                pendingVolWrite[src] = true;
+            } else if (ev.type == InputEvent::Type::EncoderClicked && ev.index < 4) {
+                const auto& src = encSources[static_cast<size_t>(ev.index)];
+                bool newMute = false;
+                if (audio.toggleSourceMute(src, &newMute)) {
+                    std::cout << std::format("[MUTE] {} -> {}\n", src, newMute ? "MUET" : "ACTIF");
+                }
+            }
+        });
+
+        svc.start();
+
+        // Wait briefly for the first hardware input poll so CREATOR/AUDIENCE & volume state
+        // are synced BEFORE sending the very first LCD frame.
+        for (int attempt = 0; attempt < 30; ++attempt) {
+            if (auto st0 = svc.lastInputState(); st0.has_value()) {
+                std::lock_guard lk(mtx);
+                isCreator = st0->isCreatorMode;
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(15));
+        }
+
+        std::vector<uint8_t> frame;
+        while (true) {
+            if (_kbhit()) {
+                const int ch = _getch();
+                if (ch == 'q' || ch == 'Q') break;
+                if (ch == 't' || ch == 'T') {
+                    std::lock_guard lk(mtx);
+                    themeIdx = (themeIdx + 1) % kLcdThemes.size();
+                    std::cout << "[THEME] " << kLcdThemes[themeIdx].displayName << "\n";
+                }
+            }
+
+            // Flush any pending encoder volume writes cleanly outside callback lock
+            std::vector<std::pair<std::string, float>> toApply;
+            {
+                std::lock_guard lk(mtx);
+                for (auto& [src, dirtyVol] : pendingVolWrite) {
+                    if (dirtyVol) {
+                        toApply.emplace_back(src, targetVol[src]);
+                        dirtyVol = false;
+                    }
+                }
+            }
+            for (const auto& [src, vol] : toApply) {
+                (void)audio.setSourceVolume(src, vol);
+            }
+
+            LiveTileData live;
+            const auto now = std::chrono::steady_clock::now();
+            const auto meters = audio.pollHardwareMeters();
+            size_t tIdxSnap = 0;
+            {
+                std::lock_guard lk(mtx);
+                for (const auto& m : meters) {
+                    live.audioLevels[m.id] = m.peak;
+                    live.audioMuted[m.id]  = m.muted;
+                    // Only sync volume back from WASAPI when user hasn't turned the encoder in the last 300 ms
+                    auto itEdit = lastUserEdit.find(m.id);
+                    const bool recentlyEdited = (itEdit != lastUserEdit.end()) &&
+                        (std::chrono::duration_cast<std::chrono::milliseconds>(now - itEdit->second).count() < 300);
+                    if (!recentlyEdited) {
+                        targetVol[m.id] = m.volume;
+                    }
+                    live.audioVolumes[m.id] = targetVol[m.id];
+                }
+                live.isCreatorMode = isCreator;
+                tIdxSnap = themeIdx;
+            }
+            live.mediaPlaying = true;
+            live.mediaTitle = "WASAPI Live";
+            live.mediaArtist = std::format("{} pistes", meters.size());
+
+            if (compositor.renderPage(cfg.pages[0], kLcdThemes[tIdxSnap], live, 0, 1, frame, 100)) {
+                svc.postFrameRgb565(frame);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(50)); // ~20 FPS
+        }
+
+        svc.stop();
+        return 0;
+    }
+
+    if (mode == "--test-tiles") {
+        using namespace osc;
+        using namespace osc::hsm;
+        dev.close(); // Release WinUSB handle so Hsm02DeviceService owns it exclusively
+
+        std::cout << "\n==================================================================\n";
+        std::cout << "  ETAPE 2.2 : COMPOSITEUR BLEND2D 4x3 + MULTI-PAGES + 5 THEMES LCD\n";
+        std::cout << "==================================================================\n";
+        std::cout << "  [Bouton 1 / touche T] Changer de theme LCD (5 themes)\n";
+        std::cout << "  [Bouton 4 / Page / P] Changer de page (Page 1 <-> Page 2)\n";
+        std::cout << "  [Encodeurs 1..4]      Ajuster les 4 VU-metres en direct\n";
+        std::cout << "  [Clic Encodeur 1..4]  Mute / Unmute la source correspondante\n";
+        std::cout << "  [touche Q]            Quitter\n\n";
+
+        TileCompositor compositor;
+        auto cfg = makeDefaultConfig();
+
+        // Enrich Page 1 with plugin-style Tiles + 4 vertical 1x2 VU-meters
+        cfg.pages[0].tiles = {
+            TileConfig{"t_pve",   "disp_pve",     0, 0, 1, 1, {}},
+            TileConfig{"t_bus",   "disp_bus",     1, 0, 1, 1, {}},
+            TileConfig{"t_media", "disp_media",   2, 0, 2, 1, {{"showArtist", "true"}}},
+            TileConfig{"t_mic",   "disp_vu",      0, 1, 1, 2, {{"source", "Microphone"}, {"mode", "both"}}},
+            TileConfig{"t_chat",  "disp_vu",      1, 1, 1, 2, {{"source", "Chat"}, {"mode", "both"}}},
+            TileConfig{"t_game",  "disp_vu",      2, 1, 1, 2, {{"source", "Game"}, {"mode", "both"}}},
+            TileConfig{"t_music", "disp_vu",      3, 1, 1, 2, {{"source", "Music"}, {"mode", "both"}}}
+        };
+
+        // Add Page 2 showcasing large 2x2 and 2x1 Tiles
+        PageConfig p2;
+        p2.name = "Page 2";
+        p2.tiles = {
+            TileConfig{"p2_mic",  "disp_vu",      0, 0, 2, 2, {{"source", "Microphone"}, {"mode", "both"}}},
+            TileConfig{"p2_line", "disp_vu",      2, 0, 2, 1, {{"source", "Line-In"}, {"mode", "both"}}},
+            TileConfig{"p2_opt",  "disp_vu",      2, 1, 2, 1, {{"source", "Optique"}, {"mode", "both"}}},
+            TileConfig{"p2_bus",  "disp_bus",     0, 2, 2, 1, {}},
+            TileConfig{"p2_kuma", "disp_kuma",    2, 2, 2, 1, {}}
+        };
+        cfg.pages.push_back(std::move(p2));
+
+        LiveTileData live;
+        live.audioLevels = {
+            {"Microphone", 0.78f}, {"Chat", 0.65f}, {"Game", 0.55f},
+            {"Music", 0.48f}, {"Line-In", 0.50f}, {"Optique", 0.70f}
+        };
+        live.audioVolumes = {
+            {"Microphone", 0.84f}, {"Chat", 0.72f}, {"Game", 0.64f},
+            {"Music", 0.52f}, {"Line-In", 0.60f}, {"Optique", 0.75f}
+        };
+        live.audioMuted = {};
+        live.isCreatorMode = true;
+        live.mediaPlaying = true;
+        live.mediaTitle = "Midnight City";
+        live.mediaArtist = "M83 - Spotify";
+        live.customText = {
+            {"t_pve",   {"CPU 24%", "RAM 18 Go"}},
+            {"p2_kuma", {"12 / 12", "Homelab UP"}}
+        };
+
+        size_t themeIdx = 0;
+        int pageIdx = 0;
+        bool dirty = true;
+        std::array<std::string, 4> encSources = {"Microphone", "Chat", "Game", "Music"};
+
+        Hsm02DeviceService svc;
+        std::mutex stateMtx;
+        svc.setEventCallback([&](const InputEvent& ev, const Hsm02InputState& st) {
+            std::lock_guard lk(stateMtx);
+            if (live.isCreatorMode != st.isCreatorMode) {
+                live.isCreatorMode = st.isCreatorMode;
+                dirty = true;
+            }
+            if (ev.type == InputEvent::Type::BottomButtonGesture && ev.gesture == BottomGesture::ShortPress) {
+                if (ev.index == 0) {
+                    themeIdx = (themeIdx + 1) % kLcdThemes.size();
+                    std::cout << "[THEME] " << kLcdThemes[themeIdx].displayName << "\n";
+                    dirty = true;
+                } else if (ev.index == 3) {
+                    pageIdx = (pageIdx + 1) % static_cast<int>(cfg.pages.size());
+                    std::cout << "[PAGE]  " << (pageIdx + 1) << " / " << cfg.pages.size() << "\n";
+                    dirty = true;
+                }
+            } else if (ev.type == InputEvent::Type::SystemButtonPressed && ev.systemButton == SystemButton::Page) {
+                // Physical Page button
+                pageIdx = (pageIdx + 1) % static_cast<int>(cfg.pages.size());
+                std::cout << "[PAGE]  " << (pageIdx + 1) << " / " << cfg.pages.size() << "\n";
+                dirty = true;
+            } else if (ev.type == InputEvent::Type::EncoderRotated && ev.index < 4) {
+                auto& vol = live.audioVolumes[encSources[static_cast<size_t>(ev.index)]];
+                vol = std::clamp(vol + static_cast<float>(ev.encoderDelta) * 0.0025f, 0.0f, 1.0f);
+                dirty = true;
+            } else if (ev.type == InputEvent::Type::EncoderClicked && ev.index < 4) {
+                auto& m = live.audioMuted[encSources[static_cast<size_t>(ev.index)]];
+                m = !m;
+                dirty = true;
+            }
+        });
+
+        svc.start();
+
+        // Wait briefly for the first hardware input poll so CREATOR/AUDIENCE & volume state
+        // are synced BEFORE sending the very first LCD frame.
+        for (int attempt = 0; attempt < 30; ++attempt) {
+            if (auto st0 = svc.lastInputState(); st0.has_value()) {
+                std::lock_guard lk(stateMtx);
+                live.isCreatorMode = st0->isCreatorMode;
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(15));
+        }
+
+        std::vector<uint8_t> frame;
+        while (true) {
+            if (_kbhit()) {
+                const int ch = _getch();
+                if (ch == 'q' || ch == 'Q') break;
+                if (ch == 't' || ch == 'T') {
+                    std::lock_guard lk(stateMtx);
+                    themeIdx = (themeIdx + 1) % kLcdThemes.size();
+                    std::cout << "[THEME] " << kLcdThemes[themeIdx].displayName << "\n";
+                    dirty = true;
+                } else if (ch == 'p' || ch == 'P') {
+                    std::lock_guard lk(stateMtx);
+                    pageIdx = (pageIdx + 1) % static_cast<int>(cfg.pages.size());
+                    std::cout << "[PAGE]  " << (pageIdx + 1) << " / " << cfg.pages.size() << "\n";
+                    dirty = true;
+                }
+            }
+
+            bool needRender = false;
+            size_t tIdxSnap = 0;
+            int pIdxSnap = 0;
+            LiveTileData liveSnap;
+            {
+                std::lock_guard lk(stateMtx);
+                if (dirty) {
+                    needRender = true;
+                    dirty = false;
+                    tIdxSnap = themeIdx;
+                    pIdxSnap = pageIdx;
+                    liveSnap = live;
+                }
+            }
+
+            if (needRender) {
+                const auto t0 = std::chrono::steady_clock::now();
+                if (compositor.renderPage(cfg.pages[static_cast<size_t>(pIdxSnap)],
+                                          kLcdThemes[tIdxSnap],
+                                          liveSnap,
+                                          pIdxSnap,
+                                          static_cast<int>(cfg.pages.size()),
+                                          frame,
+                                          100)) {
+                    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now() - t0
+                    ).count();
+                    svc.postFrameRgb565(frame);
+                    std::cout << std::format("[LCD] Page {} | Theme '{}' | Blend2D {} ms\n",
+                                             pIdxSnap + 1, kLcdThemes[tIdxSnap].displayName, ms);
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+
+        svc.stop();
         return 0;
     }
 

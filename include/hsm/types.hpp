@@ -10,7 +10,6 @@ namespace osc::hsm {
 // USB Identifiers & Interface GUIDs (verified on live Stream 200 XLR & binaries)
 // ---------------------------------------------------------------------------
 inline constexpr uint16_t kVendorIdHercules      = 0x06F8;
-inline constexpr uint16_t kProductIdStream100    = 0xE053;
 inline constexpr uint16_t kProductIdStream200Xlr = 0xE054;
 inline constexpr uint16_t kProductIdStream200Dfu = 0xE055;
 

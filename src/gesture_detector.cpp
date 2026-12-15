@@ -82,6 +82,14 @@ std::vector<InputEvent> Hsm02InputProcessor::update(const Hsm02InputState& state
         for (auto& t : lastEncoderClickTime_) {
             t = now - std::chrono::seconds(10);
         }
+        for (auto& t : lastEncoderHeldTime_) {
+            t = now - std::chrono::seconds(10);
+        }
+        for (auto& t : lastEncoderMoveTime_) {
+            t = now - std::chrono::seconds(10);
+        }
+        encoderDeadzoneAccum_.fill(0);
+        encoderActive_.fill(false);
         return events;
     }
 
@@ -109,31 +117,72 @@ std::vector<InputEvent> Hsm02InputProcessor::update(const Hsm02InputState& state
         events.push_back(ev);
     }
 
-    // 3. 4 Main Encoders (Simple Click + Rotation with click-jitter suppression)
+    // 3. 4 Main Encoders (Debounced Simple Click + Rotation with 4-tick deadzone & click-jitter suppression)
     for (uint8_t i = 0; i < 4; ++i) {
+        const auto sinceClickMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+            now - lastEncoderClickTime_[i]
+        ).count();
+
+        if (state.encoderClicks[i]) {
+            // Continuously refresh hold timestamp so suppression window starts AFTER release
+            lastEncoderHeldTime_[i] = now;
+            encoderDeadzoneAccum_[i] = 0;
+            encoderActive_[i] = false;
+        }
+
         if (state.encoderClicks[i] && !prev_.encoderClicks[i]) {
-            lastEncoderClickTime_[i] = now;
-            InputEvent ev{};
-            ev.type = InputEvent::Type::EncoderClicked;
-            ev.index = i;
-            events.push_back(ev);
+            if (sinceClickMs >= cfg_.encoderClickDebounceMs) {
+                lastEncoderClickTime_[i] = now;
+                InputEvent ev{};
+                ev.type = InputEvent::Type::EncoderClicked;
+                ev.index = i;
+                events.push_back(ev);
+            }
         }
 
         const int32_t delta = static_cast<int32_t>(
             static_cast<int16_t>(state.encoderCounters[i] - prev_.encoderCounters[i])
         );
         if (delta != 0) {
-            const auto sinceClickMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                now - lastEncoderClickTime_[i]
+            const auto sinceReleaseMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                now - lastEncoderHeldTime_[i]
             ).count();
-            const bool suppressJitter = state.encoderClicks[i] ||
-                                        (sinceClickMs < cfg_.clickSuppressMs && std::abs(delta) <= 8);
-            if (!suppressJitter) {
-                InputEvent ev{};
-                ev.type = InputEvent::Type::EncoderRotated;
-                ev.index = i;
-                ev.encoderDelta = delta;
-                events.push_back(ev);
+            const bool suppressClick = state.encoderClicks[i] ||
+                                       (sinceReleaseMs < cfg_.clickSuppressMs);
+            if (suppressClick) {
+                encoderDeadzoneAccum_[i] = 0;
+                encoderActive_[i] = false;
+            } else {
+                const auto sinceMoveMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    now - lastEncoderMoveTime_[i]
+                ).count();
+                if (sinceMoveMs > cfg_.encoderIdleResetMs) {
+                    encoderDeadzoneAccum_[i] = 0;
+                    encoderActive_[i] = false;
+                }
+                lastEncoderMoveTime_[i] = now;
+
+                int32_t emitDelta = 0;
+                if (encoderActive_[i] || cfg_.encoderDeadzoneTicks <= 0) {
+                    emitDelta = delta;
+                } else {
+                    encoderDeadzoneAccum_[i] += delta;
+                    if (std::abs(encoderDeadzoneAccum_[i]) > cfg_.encoderDeadzoneTicks) {
+                        encoderActive_[i] = true;
+                        emitDelta = (encoderDeadzoneAccum_[i] > 0)
+                            ? (encoderDeadzoneAccum_[i] - cfg_.encoderDeadzoneTicks)
+                            : (encoderDeadzoneAccum_[i] + cfg_.encoderDeadzoneTicks);
+                        encoderDeadzoneAccum_[i] = 0;
+                    }
+                }
+
+                if (emitDelta != 0) {
+                    InputEvent ev{};
+                    ev.type = InputEvent::Type::EncoderRotated;
+                    ev.index = i;
+                    ev.encoderDelta = emitDelta;
+                    events.push_back(ev);
+                }
             }
         }
     }

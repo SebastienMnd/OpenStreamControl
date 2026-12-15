@@ -2,7 +2,6 @@
 #include "hsm/input_state.hpp"
 #include "hsm/mic_dsp.hpp"
 #include "hsm/mixer.hpp"
-#include "hsm/stream100.hpp"
 #include "hsm/stream200_xlr.hpp"
 
 #include <cmath>
@@ -137,45 +136,6 @@ void testMixerDbCurve() {
     EXPECT_TRUE(std::fabs(Stream200XlrWinUsb::percentToMixerDb(50.0f) - (-12.125f)) < 0.001f);
 }
 
-void testStream100FramingAndCapabilities() {
-    using namespace osc::hsm;
-
-    const auto cap100 = DeviceCapabilities::stream100();
-    const auto cap200 = DeviceCapabilities::stream200Xlr();
-    EXPECT_TRUE(!cap100.hasIntegratedSoundCard && !cap100.hasXlrMicDsp);
-    EXPECT_TRUE(cap200.hasIntegratedSoundCard && cap200.hasXlrMicDsp && cap200.hasFullRgb565Framebuffer);
-
-    // TX 'S''M' frame + CRC-16 + 64-byte padding
-    const std::vector<uint8_t> tlv = { 0x11, 0x00 };
-    const auto tx = hsm01::buildTxFrame(tlv, 64);
-    EXPECT_EQ(tx.size(), 64u);
-    EXPECT_EQ(tx[0], 0x53u); // 'S'
-    EXPECT_EQ(tx[1], 0x4Du); // 'M'
-    EXPECT_EQ(tx[2], 8u);    // logical length = 6 + 2
-    EXPECT_EQ(tx[3], 0u);
-    const uint16_t expectedCrc = hsm01::computeTxCrc16(std::span<const uint8_t>(tx.data(), 8));
-    const uint16_t storedCrc   = static_cast<uint16_t>(tx[4] | (tx[5] << 8));
-    EXPECT_EQ(storedCrc, expectedCrc);
-
-    // RX 's''m' frame + 8-bit additive checksum (sum % 256 == 0)
-    std::vector<uint8_t> rx = { 0x73, 0x6D, 9, 0x00, 0x01, 0x00, 0x02, 0xAA, 0x55 };
-    uint8_t sum = 0;
-    for (uint8_t b : rx) sum = static_cast<uint8_t>(sum + b);
-    rx[3] = static_cast<uint8_t>(0u - sum);
-    EXPECT_TRUE(hsm01::validateRxFrame(rx));
-
-    hsm01::RxParsedPacket parsed{};
-    EXPECT_TRUE(hsm01::parseRxFrame(rx, parsed));
-    EXPECT_EQ(parsed.packetId, 1u);
-    EXPECT_EQ(parsed.packetType, 2u);
-    EXPECT_EQ(parsed.payload.size(), 2u);
-    EXPECT_EQ(parsed.payload[0], 0xAAu);
-
-    // Corrupt 1 byte -> must fail checksum
-    rx[7] ^= 0x01u;
-    EXPECT_TRUE(!hsm01::validateRxFrame(rx));
-}
-
 } // namespace
 
 int main() {
@@ -183,10 +143,9 @@ int main() {
     testLedVolumeRing();
     testBottomButtonMultigestures();
     testMixerDbCurve();
-    testStream100FramingAndCapabilities();
 
     if (gFailures == 0) {
-        std::cout << "[PASS] Tous les tests unitaires libhsm_usb (Stream 200 XLR + Stream 100) ont reussi !\n";
+        std::cout << "[PASS] Tous les tests unitaires libhsm_usb (Stream 200 XLR) ont reussi !\n";
         return 0;
     }
     std::cerr << "[FAIL] " << gFailures << " echec(s).\n";
