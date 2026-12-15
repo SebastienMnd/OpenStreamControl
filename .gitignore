@@ -1,0 +1,11 @@
+build/
+out/
+.vs/
+.vscode/
+.cache/
+*.user
+*.pdb
+*.ilk
+*.exe
+*.obj
+*.lib
