@@ -8,7 +8,7 @@ v0.1/
 ├── CMakeLists.txt                   # Configuration CMake C++20 (libhsm_usb + hsm_probe)
 ├── include/hsm/
 │   ├── types.hpp                    # Structures binaires HSM02 (en-tête 12 o, DSP 88 o, Mixeur 40 o, LEDs, LCD)
-│   ├── transport.hpp                # Interface abstraite IDeviceTransport (prête pour Stream 100 & libusb)
+│   ├── transport.hpp                # Interface abstraite IDeviceTransport (WinUSB & futur libusb-1.0)
 │   └── stream200_xlr.hpp            # Driver WinUSB natif Stream 200 XLR
 ├── src/
 │   └── stream200_xlr_winusb.cpp     # Implémentation WinUSB (SetupAPI, EP0 handshake, Bulk RPC, WriteNewFrame)

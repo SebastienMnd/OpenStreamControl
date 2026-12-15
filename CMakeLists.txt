@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(OpenStreamControl
-  VERSION 0.1.0
-  DESCRIPTION "OpenStream Control — Socle USB Natif Pur (Phase 1)"
+  VERSION 0.2.0
+  DESCRIPTION "OpenStream Control — Phase 2 (Core, Tiles 4x3 & WASAPI)"
   LANGUAGES CXX
 )
 
@@ -12,12 +12,38 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Export compile_commands.json for IDE / clangd support
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+include(FetchContent)
+
+# ---------------------------------------------------------------------------
+# Third-party: nlohmann/json (header-only JSON serialization for config.json)
+# ---------------------------------------------------------------------------
+FetchContent_Declare(
+  nlohmann_json
+  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+set(JSON_BuildTests OFF CACHE INTERNAL "")
+FetchContent_MakeAvailable(nlohmann_json)
+
+# ---------------------------------------------------------------------------
+# Third-party: Blend2D (100% C++ 2D vector renderer for 480x272 LCD Tiles)
+# ---------------------------------------------------------------------------
+set(BLEND2D_STATIC ON CACHE BOOL "" FORCE)
+set(BLEND2D_NO_JIT ON CACHE BOOL "" FORCE)
+set(BLEND2D_TEST OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+  blend2d
+  GIT_REPOSITORY https://github.com/blend2d/blend2d.git
+  GIT_TAG        master
+  GIT_SHALLOW    TRUE
+)
+FetchContent_MakeAvailable(blend2d)
+
 # ---------------------------------------------------------------------------
 # Library: libhsm_usb (Pure Native USB HAL — zero Hercules SDK dependency)
 # ---------------------------------------------------------------------------
 add_library(hsm_usb STATIC
   src/stream200_xlr_winusb.cpp
-  src/stream100_win.cpp
   src/gesture_detector.cpp
   src/mic_dsp.cpp
   src/device_service.cpp
@@ -48,10 +74,10 @@ add_executable(hsm_probe
   tools/hsm_probe/main.cpp
 )
 
-target_link_libraries(hsm_probe PRIVATE hsm_usb)
+target_link_libraries(hsm_probe PRIVATE hsm_usb osc_core)
 
 if (MSVC)
-  target_compile_options(hsm_probe PRIVATE /W4 /permissive- /utf-8)
+  target_compile_options(hsm_probe PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
 else()
   target_compile_options(hsm_probe PRIVATE -Wall -Wextra -Wpedantic)
 endif()
@@ -74,7 +100,43 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
-# Unit Tests: hsm_tests (runs offline without hardware plugged in)
+# Library: osc_core (Phase 2 — AppPaths, SemVer, ConfigStore, Tiles & Audio)
+# ---------------------------------------------------------------------------
+add_library(osc_core STATIC
+  src/core/app_paths.cpp
+  src/core/config_store.cpp
+  src/core/tile_compositor.cpp
+  src/core/wasapi_audio.cpp
+  src/core/hercules_xml.cpp
+  src/core/media_control.cpp
+  src/core/engine.cpp
+)
+
+target_include_directories(osc_core
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(osc_core
+  PUBLIC
+    hsm_usb
+    nlohmann_json::nlohmann_json
+    blend2d::blend2d
+)
+
+if (WIN32)
+  target_compile_definitions(osc_core PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+  target_link_libraries(osc_core PUBLIC shell32 ole32 uuid user32)
+endif()
+
+if (MSVC)
+  target_compile_options(osc_core PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+else()
+  target_compile_options(osc_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ---------------------------------------------------------------------------
+# Unit Tests: hsm_tests & osc_core_tests (run offline without hardware)
 # ---------------------------------------------------------------------------
 enable_testing()
 add_executable(hsm_tests
@@ -87,3 +149,14 @@ else()
   target_compile_options(hsm_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME hsm_usb_unit_tests COMMAND hsm_tests)
+
+add_executable(osc_core_tests
+  tests/test_osc_core.cpp
+)
+target_link_libraries(osc_core_tests PRIVATE osc_core)
+if (MSVC)
+  target_compile_options(osc_core_tests PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+else()
+  target_compile_options(osc_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME osc_core_unit_tests COMMAND osc_core_tests)

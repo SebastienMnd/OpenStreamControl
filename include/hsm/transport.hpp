@@ -10,7 +10,7 @@
 namespace osc::hsm {
 
 // Abstract hardware transport interface (Pure Native USB — zero proprietary SDK)
-// Implemented by Stream200XlrWinUsb (Phase 1) and future Stream100Driver / libusb backends.
+// Implemented by Stream200XlrWinUsb (Windows) and future libusb-1.0 backend (macOS/Linux).
 class IDeviceTransport {
 public:
     virtual ~IDeviceTransport() = default;
