@@ -8,6 +8,7 @@ struct MediaNowPlaying {
     bool playing = false;
     std::string title = "Aucun media";
     std::string artist;
+    std::string processExe; // lowercase exe name (e.g. "opera.exe", "spotify.exe") for real WASAPI play/pause detection
 };
 
 /// Native Windows media transport controller (Play/Pause, Next, Previous) and active media title reader.

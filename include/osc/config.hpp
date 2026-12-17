@@ -31,10 +31,11 @@ struct TileConfig {
 };
 
 struct EncoderConfig {
-    std::string actionId;    // e.g. "mix_channel", "mix_app"
-    std::string source;      // e.g. "Microphone", "Chat", "Game", "Music", "Discord.exe"
-    std::string clickAction = "mute"; // "mute" | "solo" | "none"
-    int step = 2;            // % step per detent
+    std::string actionId;    // "mix_channel" | "mix_input" | "mix_app" | "bright_ctrl"
+    std::string source;      // e.g. "Microphone", "Chat", "Game", "Music", "Spotify.exe"
+    std::string clickAction = "mute"; // "mute" | "solo" | "none" | "toggle_zero"
+    int step = 2;            // legacy (global sensitivity used)
+    std::string bus = "auto"; // "auto" | "creator" | "audience" | "both"
 
     bool operator==(const EncoderConfig&) const = default;
 };
@@ -78,11 +79,53 @@ struct GeneralSettings {
     bool operator==(const GeneralSettings&) const = default;
 };
 
+struct AudioDspSettings {
+    std::string preset = "radio"; // Active preset ID (e.g. "radio", "flat", "podcast", or custom id)
+    std::string presetName = "Voix Radio";
+    int gainDb = 38;
+    bool gateEnabled = true;
+    float gateThresholdDb = -47.0f;
+    float gateAttackMs = 2.0f;
+    float gateReleaseMs = 80.0f;
+    bool compEnabled = true;
+    float compThresholdDb = -28.0f;
+    float compRatio = 4.0f;
+    float compAttackMs = 4.0f;
+    float compReleaseMs = 60.0f;
+    float compMakeUpDb = 6.0f;
+    bool limiterEnabled = true;
+    float limiterThresholdDb = -6.0f;
+    float limiterReleaseMs = 60.0f;
+    std::array<int, 6> eqBands{{2, 1, -2, 1, 3, 2}};
+
+    bool operator==(const AudioDspSettings&) const = default;
+};
+
+struct MicDspPreset {
+    std::string id;
+    std::string name;
+    AudioDspSettings settings;
+
+    bool operator==(const MicDspPreset&) const = default;
+};
+
+struct BusMixerState {
+    std::map<std::string, float> creatorVolumes;
+    std::map<std::string, bool>  creatorMutes;
+    std::map<std::string, float> audienceVolumes;
+    std::map<std::string, bool>  audienceMutes;
+
+    bool operator==(const BusMixerState&) const = default;
+};
+
 struct AppConfig {
     int schemaVersion = kConfigSchemaVersion;
     std::string appVersion;
     int activePage = 0;
     GeneralSettings general;
+    AudioDspSettings dsp;
+    std::vector<MicDspPreset> dspPresets;
+    BusMixerState mixer;
     std::vector<PageConfig> pages;
 
     bool operator==(const AppConfig&) const = default;
@@ -108,6 +151,11 @@ public:
     static bool save(const std::filesystem::path& filePath,
                      const AppConfig& config,
                      std::string* errorOut = nullptr);
+
+    /// Serializes / deserializes AppConfig to/from JSON string (used by WebView2 JSON-RPC).
+    static std::string toJsonString(const AppConfig& config);
+    static std::optional<AppConfig> fromJsonString(std::string_view jsonText,
+                                                   std::string* errorOut = nullptr);
 };
 
 } // namespace osc

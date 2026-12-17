@@ -1283,6 +1283,78 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    if (mode == "--test-lineout") {
+        std::cout << "====================================================================\n";
+        std::cout << "  SCAN RAPIDE MUTE LINE-OUT (Stream 200 XLR — prise jack arriere)\n";
+        std::cout << "====================================================================\n";
+        std::cout << "1. Lance une musique/video qui sort bien sur LINE-OUT.\n";
+        std::cout << "2. Pour chaque test, appuie sur [O] si le son sur LINE-OUT est COUPE,\n";
+        std::cout << "   ou [N] si tu entends toujours le son (Q pour quitter).\n\n";
+
+        std::filesystem::path outPath = std::filesystem::path("analyse") / "results" / "lineout_scan.md";
+        std::filesystem::create_directories(outPath.parent_path());
+        std::ofstream log(outPath);
+        log << "# Scan rapide LINE-OUT (Stream 200 XLR)\n\n";
+        log << "| Test | Action | Son coupe sur LINE-OUT ? |\n";
+        log << "|---|---|---|\n";
+
+        auto askCut = [&](const std::string& label, const std::string& detail) -> int {
+            std::cout << "  -> " << label << " (" << detail << ") : Son coupe ? [O/N/Q] : " << std::flush;
+            flushKeyboard();
+            while (true) {
+                int c = _getch();
+                if (c == 'q' || c == 'Q' || c == 27) { std::cout << "QUIT\n"; return -1; }
+                if (c == 'o' || c == 'O' || c == 'y' || c == 'Y') {
+                    std::cout << "OUI (COUPE!)\n";
+                    log << "| " << label << " | " << detail << " | **OUI (COUPE)** |\n";
+                    return 1;
+                }
+                if (c == 'n' || c == 'N' || c == ' ') {
+                    std::cout << "non\n";
+                    log << "| " << label << " | " << detail << " | non |\n";
+                    return 0;
+                }
+            }
+        };
+
+        // Phase A: Test channels 15..22 with BOTH mute + 0% volume
+        std::cout << "--- Phase A : Canaux mixeur 15 a 22 (Mute + Volume 0%) ---\n";
+        for (uint8_t ch = 15; ch <= 22; ++ch) {
+            (void)dev.setMixerChannelMute(ch, true, err);
+            (void)dev.setMixerChannelVolume(ch, 0.0f, err);
+            int res = askCut(std::format("Canal {}", ch), "mute=1 + vol=0%");
+            (void)dev.setMixerChannelVolume(ch, 100.0f, err);
+            (void)dev.setMixerChannelMute(ch, false, err);
+            if (res < 0) break;
+        }
+
+        // Phase B: Test switches bits 0..7
+        std::cout << "\n--- Phase B : Switches materiels (cmdId=0x04 flags=0x01) ---\n";
+        struct SwTest { const char* name; uint32_t mask; uint32_t val; };
+        const SwTest swTests[] = {
+            {"RoutingMask=0x00",       0x78u, 0x00u},
+            {"RoutingMask=0x08 (Cre)", 0x78u, 0x08u},
+            {"RoutingMask=0x10 (Aud)", 0x78u, 0x10u},
+            {"RoutingMask=0x20 (Mic)", 0x78u, 0x20u},
+            {"RoutingMask=0x40 (Lin)", 0x78u, 0x40u},
+            {"Bit0=1",                 0x01u, 0x01u},
+            {"Bit1=1 (BusToggle)",     0x02u, 0x02u},
+            {"Bit2=1",                 0x04u, 0x04u},
+            {"Bit7=1 (AuxLink)",       0x80u, 0x80u},
+        };
+        for (const auto& t : swTests) {
+            (void)dev.setMixerSwitches(t.mask, t.val, err);
+            int res = askCut(t.name, std::format("mask=0x{:02X} val=0x{:02X}", t.mask, t.val));
+            // Restore Audience routing (0x10) and clear tested bit
+            (void)dev.setMixerSwitches(t.mask, (t.mask == 0x78u) ? 0x10u : 0x00u, err);
+            if (res < 0) break;
+        }
+
+        log.flush();
+        std::cout << "\n[OK] Resultats sauvegardes dans : " << std::filesystem::absolute(outPath).string() << "\n";
+        return 0;
+    }
+
     if (mode == "--test-lcd") {
         std::cout << "Generation et envoi de la mire 4x3 (480x272 RGB565 = 261 120 octets)...\n";
         auto frame = buildTestGrid4x3Rgb565();

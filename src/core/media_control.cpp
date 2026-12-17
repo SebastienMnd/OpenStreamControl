@@ -73,6 +73,7 @@ BOOL CALLBACK enumMediaWindows(HWND hwnd, LPARAM lParam) {
         if (title != "Spotify" && title != "Spotify Free" && title != "Spotify Premium") {
             ctx->bestPriority = 3;
             ctx->result.playing = true;
+            ctx->result.processExe = exe;
             if (auto sep = title.find(" - "); sep != std::string::npos) {
                 ctx->result.artist = title.substr(0, sep) + " - Spotify";
                 ctx->result.title = title.substr(sep + 3);
@@ -89,6 +90,7 @@ BOOL CALLBACK enumMediaWindows(HWND hwnd, LPARAM lParam) {
         if (auto sep = title.rfind(" - VLC"); sep != std::string::npos && sep > 0) {
             ctx->bestPriority = 2;
             ctx->result.playing = true;
+            ctx->result.processExe = exe;
             ctx->result.title = title.substr(0, sep);
             ctx->result.artist = "VLC";
         }
@@ -100,11 +102,13 @@ BOOL CALLBACK enumMediaWindows(HWND hwnd, LPARAM lParam) {
         if (auto yt = title.find(" - YouTube"); yt != std::string::npos && yt > 0) {
             ctx->bestPriority = 1;
             ctx->result.playing = true;
+            ctx->result.processExe = exe;
             ctx->result.title = title.substr(0, yt);
             ctx->result.artist = "YouTube";
         } else if (auto tw = title.find(" - Twitch"); tw != std::string::npos && tw > 0) {
             ctx->bestPriority = 1;
             ctx->result.playing = true;
+            ctx->result.processExe = exe;
             ctx->result.title = title.substr(0, tw);
             ctx->result.artist = "Twitch";
         }

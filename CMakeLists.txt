@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(OpenStreamControl
-  VERSION 0.2.0
-  DESCRIPTION "OpenStream Control — Phase 2 (Core, Tiles 4x3 & WASAPI)"
+  VERSION 0.3.0
+  DESCRIPTION "OpenStream Control — Phase 3 (Desktop App C++20 + WebView2)"
   LANGUAGES CXX
 )
 
@@ -38,6 +38,18 @@ FetchContent_Declare(
   GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(blend2d)
+
+# ---------------------------------------------------------------------------
+# Third-party: Microsoft WebView2 SDK (static loader, zero extra DLLs)
+# ---------------------------------------------------------------------------
+if (WIN32)
+  FetchContent_Declare(
+    webview2
+    URL https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  )
+  FetchContent_MakeAvailable(webview2)
+endif()
 
 # ---------------------------------------------------------------------------
 # Library: libhsm_usb (Pure Native USB HAL — zero Hercules SDK dependency)
@@ -109,7 +121,9 @@ add_library(osc_core STATIC
   src/core/wasapi_audio.cpp
   src/core/hercules_xml.cpp
   src/core/media_control.cpp
+  src/core/system_monitor.cpp
   src/core/engine.cpp
+  src/core/ipc_bridge.cpp
 )
 
 target_include_directories(osc_core
@@ -126,13 +140,43 @@ target_link_libraries(osc_core
 
 if (WIN32)
   target_compile_definitions(osc_core PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-  target_link_libraries(osc_core PUBLIC shell32 ole32 uuid user32)
+  target_link_libraries(osc_core PUBLIC shell32 ole32 uuid user32 gdi32 iphlpapi comdlg32 runtimeobject version)
 endif()
 
 if (MSVC)
   target_compile_options(osc_core PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
 else()
   target_compile_options(osc_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ---------------------------------------------------------------------------
+# Desktop App: OpenStreamControl.exe (Phase 3 — Win32 + Edge WebView2 + Bento UI)
+# ---------------------------------------------------------------------------
+if (WIN32)
+  add_executable(OpenStreamControl WIN32
+    apps/desktop/main.cpp
+    apps/desktop/resources/app.rc
+  )
+  target_compile_definitions(OpenStreamControl PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+  target_include_directories(OpenStreamControl PRIVATE
+    ${webview2_SOURCE_DIR}/build/native/include
+  )
+  target_link_libraries(OpenStreamControl PRIVATE
+    osc_core
+    ${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib
+    dwmapi
+    shlwapi
+    version
+  )
+  if (MSVC)
+    target_compile_options(OpenStreamControl PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+  endif()
+  add_custom_command(TARGET OpenStreamControl POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:OpenStreamControl>/ui
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      ${CMAKE_CURRENT_SOURCE_DIR}/apps/desktop/ui/index.html
+      $<TARGET_FILE_DIR:OpenStreamControl>/ui/index.html
+  )
 endif()
 
 # ---------------------------------------------------------------------------
