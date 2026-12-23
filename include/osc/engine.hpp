@@ -6,9 +6,11 @@
 #include "osc/config.hpp"
 #include "osc/lcd_theme.hpp"
 #include "osc/media_control.hpp"
+#include "osc/system_monitor.hpp"
 #include "osc/tile_compositor.hpp"
 #include "osc/wasapi_audio.hpp"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -30,10 +32,27 @@ struct EngineLiveSnapshot {
     bool isVolumeMuted     = false;
     float masterVolume     = 0.0f;
     int activePage         = 0;
+    int lcdBrightness      = 100;
     std::string lcdTheme;
     std::string lineOutSource;
+    bool lineOutMuted      = false;
+    bool creatorMuted      = false;
+    bool audienceMuted     = false;
+    std::map<std::string, float> creatorVolumes;
+    std::map<std::string, bool>  creatorMutes;
+    std::map<std::string, float> audienceVolumes;
+    std::map<std::string, bool>  audienceMutes;
     std::vector<AudioSourceMeter> hardwareMeters;
     std::vector<AudioSourceMeter> appSessions;
+    std::array<float, 6> micBands{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    SystemTelemetry telemetry;
+    bool timerRunning = false;
+    uint64_t timerElapsedMs = 0;
+    std::string activeMicPresetId;
+    std::string activeMicPresetName;
+    bool micGateEnabled = true;
+    bool micCompEnabled = true;
+    bool micLimiterEnabled = true;
     MediaNowPlaying media;
 };
 
@@ -68,9 +87,25 @@ public:
     void prevPage();
     void setLcdTheme(std::string_view themeId);
     void cycleLcdTheme();
-    void setLcdBrightness(int percent20to100);
+    void setLcdBrightness(int percent0to100);
     void setLineOutSource(std::string_view sourceId); // "audience" | "creator" | "microphone" | "line_in"
+    void setLineOutMuted(bool muted);
+    void toggleLineOutMute();
+    void setOutputMute(std::string_view outputTarget, bool muted); // "audience" | "creator" | "line_out"
+    void toggleOutputMute(std::string_view outputTarget);
+    bool setAppRouting(uint32_t processId, std::string_view exeName, std::string_view targetChannel);
+    bool resetAppRoutingAndVolumes();
+    void requestAppRoutingRefresh();
+    void setSourceVolume(std::string_view sourceName, float volume0to1, std::string_view busMode = "auto");
+    void setSourceMute(std::string_view sourceName, bool muted, std::string_view busMode = "auto");
     void applyMicDspProfile(const hsm::MicDspProfile& profile);
+    void applyAndSaveDspSettings(const AudioDspSettings& dsp);
+    void saveMicPresets(const std::vector<MicDspPreset>& presets);
+    void selectMicPreset(std::string_view presetId);
+    void controlTimer(std::string_view action);
+    void applyMixPreset(std::string_view snapshotJson);
+    void executeMultiAction(std::string_view stepsJson);
+    static hsm::MicDspProfile dspSettingsToProfile(const AudioDspSettings& dsp) noexcept;
 
     [[nodiscard]] EngineLiveSnapshot snapshot() const;
 
@@ -90,10 +125,14 @@ private:
 
     hsm::Hsm02DeviceService device_;
     WasapiAudioEngine audio_;
+    SystemMonitor sysMon_;
     TileCompositor compositor_;
 
     std::atomic<bool> running_{false};
     std::atomic<bool> debugLog_{false};
+    std::atomic<bool> uiPushRequested_{false};
+    std::atomic<bool> appPollRequested_{false};
+    std::atomic<bool> mixerDirty_{false};
     std::jthread renderThread_;
     StateCallback stateCb_;
 
@@ -102,6 +141,13 @@ private:
     bool initialHwSynced_   = false;
     bool isCreatorMode_     = true;
     bool isVolumeMuted_     = false;
+    bool lineOutMuted_      = false;
+    bool creatorMuted_      = false;
+    bool audienceMuted_     = false;
+    bool timerRunning_      = false;
+    uint64_t timerAccumMs_  = 0;
+    std::chrono::steady_clock::time_point timerStartTime_{};
+    int prevBrightness_     = 100;
     float masterVolume_     = 0.0f;
     bool mediaPlayingHint_  = true;
     uint32_t lastLedSolid_  = 0xFFFFFFFFu;
@@ -114,6 +160,11 @@ private:
     std::map<std::string, std::chrono::steady_clock::time_point> lastMuteEdit_;
     std::map<std::string, std::chrono::steady_clock::time_point> lastExternalMuteChange_;
     std::map<std::string, bool> pendingMuteWrite_;
+    // Independent hardware DSP bus states (Creator 0..7 vs Audience 8..15)
+    std::map<std::string, float> creatorVol_;
+    std::map<std::string, bool>  creatorSrcMuted_;
+    std::map<std::string, float> audienceVol_;
+    std::map<std::string, bool>  audienceSrcMuted_;
     EngineLiveSnapshot lastSnapshot_;
 };
 

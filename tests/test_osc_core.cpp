@@ -4,6 +4,7 @@
 #include "osc/hercules_xml.hpp"
 #include "osc/lcd_theme.hpp"
 #include "osc/tile_compositor.hpp"
+#include "osc/updater.hpp"
 #include "osc/version.hpp"
 #include "osc/wasapi_audio.hpp"
 
@@ -44,7 +45,7 @@ void testSemVer() {
     CHECK(*vDev < *vRel);
     CHECK(*vRel < *vNext);
     CHECK(*vNext < *vMajor);
-    CHECK(*vRel == osc::currentAppVersion());
+    CHECK(*vNext == osc::currentAppVersion());
 
     CHECK(!osc::parseSemVer("").has_value());
     CHECK(!osc::parseSemVer("1.2").has_value());
@@ -256,6 +257,46 @@ void testEngineLineOutAndConfig() {
     std::filesystem::remove_all(tmpRoot, ec);
 }
 
+void testUpdaterParsingAndSha256() {
+    constexpr std::string_view kSampleJson = R"json({
+        "tag_name": "v0.4.0",
+        "html_url": "https://github.com/SebastienMnd/OpenStreamControl/releases/tag/v0.4.0",
+        "body": "Nouveautes v0.4.0",
+        "assets": [
+            { "name": "OpenStreamControl-Setup-0.4.0.exe", "size": 12345678, "browser_download_url": "https://example.com/setup.exe" }
+        ]
+    })json";
+
+    const auto rNew = osc::Updater::parseGitHubReleaseJson(kSampleJson, osc::SemVer{0, 3, 0, ""});
+    CHECK(rNew.ok);
+    CHECK(rNew.updateAvailable);
+    CHECK(rNew.latestVersion == "0.4.0");
+    CHECK(rNew.assetName == "OpenStreamControl-Setup-0.4.0.exe");
+    CHECK(rNew.downloadUrl == "https://example.com/setup.exe");
+
+    const auto rSame = osc::Updater::parseGitHubReleaseJson(kSampleJson, osc::SemVer{0, 4, 0, ""});
+    CHECK(rSame.ok);
+    CHECK(!rSame.updateAvailable);
+
+    constexpr std::string_view kSums =
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  other.zip\n"
+        "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  OpenStreamControl-Setup-0.4.0.exe\n";
+    CHECK(osc::Updater::extractSha256ForAsset(kSums, "OpenStreamControl-Setup-0.4.0.exe") ==
+          "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
+
+    // Verify CNG BCrypt SHA-256 of "hello" == 2cf24dba...
+    const auto tmpFile = std::filesystem::temp_directory_path() / "osc_sha256_test.bin";
+    {
+        std::ofstream out(tmpFile, std::ios::binary | std::ios::trunc);
+        out << "hello";
+    }
+    std::string err;
+    const std::string hex = osc::Updater::computeFileSha256Hex(tmpFile, &err);
+    std::error_code ec;
+    std::filesystem::remove(tmpFile, ec);
+    CHECK(hex == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
+}
+
 } // namespace
 
 int main() {
@@ -267,6 +308,7 @@ int main() {
     testHerculesXmlImporter();
     testWasapiCanonicalNamesAndInit();
     testEngineLineOutAndConfig();
+    testUpdaterParsingAndSha256();
 
     if (g_failed == 0) {
         std::cout << "[PASS] osc_core_tests: all Phase 2 (2.1 -> 2.4) unit tests passed!\n";

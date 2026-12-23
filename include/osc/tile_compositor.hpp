@@ -3,6 +3,7 @@
 #include "hsm/types.hpp"
 #include "osc/config.hpp"
 #include "osc/lcd_theme.hpp"
+#include "osc/system_monitor.hpp"
 
 #include <cstdint>
 #include <map>
@@ -16,12 +17,27 @@ namespace osc {
 /// Dynamic live values rendered into native and plugin Tiles on the 480x272 LCD.
 struct LiveTileData {
     std::map<std::string, float> audioLevels;  // source name -> real-time peak 0.0f..1.0f
-    std::map<std::string, float> audioVolumes; // source name -> selected volume 0.0f..1.0f (displayed as % + ceiling)
-    std::map<std::string, bool>  audioMuted;   // source name -> muted
+    std::map<std::string, float> audioVolumes; // source name -> active bus volume 0.0f..1.0f
+    std::map<std::string, bool>  audioMuted;   // source name -> active bus muted
+    std::map<std::string, float> creatorVolumes;
+    std::map<std::string, bool>  creatorMuted;
+    std::map<std::string, float> audienceVolumes;
+    std::map<std::string, bool>  audienceMuted;
     bool isCreatorMode = true;
+    bool lineOutMuted  = false;
+    std::string lineOutSource = "audience";
+    int lcdBrightness  = 100;
     bool mediaPlaying  = false;
     std::string mediaTitle  = "Aucun media";
     std::string mediaArtist = "";
+    // System telemetry, stopwatch, page & active mic DSP preset
+    SystemTelemetry telemetry;
+    bool timerRunning = false;
+    uint64_t timerElapsedMs = 0;
+    std::string activeMicPresetName = "Voix Radio";
+    bool micGateEnabled = true;
+    bool micCompEnabled = true;
+    bool micLimiterEnabled = true;
     // Optional plugin/custom tile content: tile uid -> {mainValue, subtitle}
     std::map<std::string, std::pair<std::string, std::string>> customText;
 };
