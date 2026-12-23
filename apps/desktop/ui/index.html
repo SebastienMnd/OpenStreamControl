@@ -1349,19 +1349,262 @@
     padding: 8px;
     height: 112px;
   }
-  .eq-sliders {
+  .settings-modal.wide-dsp {
+    max-width: 1120px;
+  }
+  .dsp-top-bar {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: 1.55fr 1fr;
     gap: 10px;
   }
-  .eq-band {
+  .peq-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .peq-canvas-wrap {
+    position: relative;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    height: 185px;
+    overflow: hidden;
+    user-select: none;
+    cursor: crosshair;
+  }
+  .peq-hint {
+    position: absolute;
+    top: 7px;
+    right: 10px;
+    font-size: 10px;
+    color: var(--text-faint);
+    background: rgba(15, 18, 28, 0.65);
+    padding: 2px 7px;
+    border-radius: 99px;
+    pointer-events: none;
+  }
+  .peq-controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 2px;
+  }
+  .peq-ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .peq-ctrl-group input[type="number"] {
+    width: 72px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 4px 6px;
+    font-size: 11.5px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .dsp-chain-row {
+    display: grid;
+    grid-template-columns: 1.05fr 16px 1.65fr 16px 1.05fr;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .dsp-chain-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+    font-size: 16px;
+    font-weight: 700;
+    user-select: none;
+  }
+  .dsp-mod-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 10px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: opacity 0.16s ease;
+  }
+  .dsp-mod-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .dsp-mod-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dsp-help-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .dsp-help-btn {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: help;
+    transition: border-color 0.14s ease, color 0.14s ease;
+  }
+  .dsp-help-wrap:hover .dsp-help-btn {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .dsp-help-pop {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 245px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 9px 11px;
+    box-shadow: var(--shadow-lg);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--text-muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+    z-index: 60;
+    text-align: left;
+  }
+  .dsp-help-pop strong { color: var(--text); font-weight: 700; }
+  .dsp-help-wrap:hover .dsp-help-pop { opacity: 1; }
+  #gateCard .dsp-help-pop { left: 0; transform: none; }
+  #limCard .dsp-help-pop { left: auto; right: 0; transform: none; }
+  .dsp-faders-grid {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 4px;
+    flex: 1;
+  }
+  .v-fader-col {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+    min-width: 52px;
+    flex: 1;
   }
-  .eq-band span { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
-  .eq-band .eq-db { color: var(--accent); font-size: 10.5px; }
+  .v-fader-stage {
+    position: relative;
+    width: 30px;
+    height: 118px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    user-select: none;
+  }
+  .v-fader-rail {
+    position: relative;
+    width: 4px;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    overflow: visible;
+  }
+  .v-fader-fill {
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    bottom: 0;
+    border-radius: 99px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .v-fader-thumb {
+    position: absolute;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #fff;
+    box-shadow: 0 0 8px rgba(99, 102, 241, 0.55);
+    transform: translate(-50%, 50%);
+    pointer-events: none;
+  }
+  .v-fader-live-bar {
+    position: absolute;
+    left: 2px;
+    bottom: 0;
+    width: 4px;
+    height: 100%;
+    border-radius: 99px;
+    background: rgba(148, 163, 184, 0.14);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .v-fader-live-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0%;
+    background: var(--ok);
+    border-radius: 99px;
+    transition: height 0.05s linear;
+  }
+  .v-fader-lbl {
+    font-size: 10.2px;
+    color: var(--text-muted);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .v-fader-val {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 5px;
+    min-width: 48px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .v-fader-native {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: ns-resize;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
 
   /* Plugin Cards */
   .plugin-list {
@@ -2018,6 +2261,10 @@
             <label>Démarrer réduit (System Tray)</label>
             <label class="switch"><input type="checkbox" id="trayToggle" checked><span class="switch-slider"></span></label>
           </div>
+          <div class="field-row">
+            <label>Vérifier les mises à jour au démarrage</label>
+            <label class="switch"><input type="checkbox" id="autoUpdateToggle" checked><span class="switch-slider"></span></label>
+          </div>
         </div>
 
         <div class="s-card">
@@ -2061,148 +2308,250 @@
 
       <!-- TAB 3: AUDIO & DSP XLR -->
       <div class="settings-pane" id="pane-dsp">
-        <div class="s-card">
-          <div class="s-card-title">Routage matériel (Stream 200 XLR)</div>
-          <div class="field-row">
-            <label>Source envoyée vers Line-Out</label>
-            <select id="lineOutSelect" style="width:165px">
-              <option value="audience">Audience</option>
-              <option value="creator">Creator</option>
-              <option value="microphone">Microphone XLR</option>
-              <option value="line_in">Line-In</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="s-card">
-          <div class="s-card-title">
-            Préampli XLR
-            <button type="button" class="btn-ghost" id="openMicCalBtn" style="padding:5px 10px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-              Calibrer le micro
-            </button>
-          </div>
-          <div class="field">
-            <label>Presets micro enregistrés</label>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <select id="dspPreset" style="flex:1;min-width:140px;padding:6px 8px;font-size:12px"></select>
-              <button type="button" class="btn-ghost" id="savePresetBtn" style="padding:5px 9px;font-size:11.5px" title="Enregistrer les modifications dans ce preset">Enregistrer</button>
-              <button type="button" class="btn-ghost" id="newPresetBtn" style="padding:5px 9px;font-size:11.5px" title="Créer un nouveau preset à partir des réglages actuels">+ Nouveau</button>
-              <button type="button" class="btn-ghost" id="renamePresetBtn" style="padding:5px 9px;font-size:11.5px" title="Renommer ce preset">Renommer</button>
-              <button type="button" class="btn-danger" id="delPresetBtn" style="width:auto;padding:5px 9px;font-size:11.5px" title="Supprimer ce preset">Supprimer</button>
+        <div class="dsp-top-bar">
+          <div class="s-card" style="padding:11px 13px;gap:8px">
+            <div class="s-card-title" style="margin:0">
+              Préampli XLR &amp; Presets
+              <button type="button" class="btn-ghost" id="openMicCalBtn" style="padding:4px 9px;font-size:11px;display:inline-flex;align-items:center;gap:5px">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+                Calibrer le micro
+              </button>
             </div>
-            <div id="presetNameRow" style="display:none;align-items:center;gap:6px;margin-top:6px">
-              <input type="text" id="presetNameInput" placeholder="Nom du preset…" style="flex:1;padding:6px 8px;font-size:12px" />
-              <button type="button" class="btn-primary" id="presetNameOkBtn" style="padding:5px 10px;font-size:11.5px">Valider</button>
-              <button type="button" class="btn-ghost" id="presetNameCancelBtn" style="padding:5px 9px;font-size:11.5px">Annuler</button>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              <select id="dspPreset" style="flex:1;min-width:120px;padding:5px 7px;font-size:11.5px"></select>
+              <button type="button" class="btn-ghost" id="savePresetBtn" style="padding:4px 8px;font-size:11px">Enregistrer</button>
+              <button type="button" class="btn-ghost" id="newPresetBtn" style="padding:4px 8px;font-size:11px">+ Nouveau</button>
+              <button type="button" class="btn-ghost" id="renamePresetBtn" style="padding:4px 8px;font-size:11px">Renommer</button>
+              <button type="button" class="btn-danger" id="delPresetBtn" style="width:auto;padding:4px 8px;font-size:11px">Supprimer</button>
+            </div>
+            <div id="presetNameRow" style="display:none;align-items:center;gap:6px">
+              <input type="text" id="presetNameInput" placeholder="Nom du preset…" style="flex:1;padding:5px 7px;font-size:11.5px" />
+              <button type="button" class="btn-primary" id="presetNameOkBtn" style="padding:4px 9px;font-size:11px">Valider</button>
+              <button type="button" class="btn-ghost" id="presetNameCancelBtn" style="padding:4px 8px;font-size:11px">Annuler</button>
             </div>
           </div>
-          <div class="field">
-            <div class="field-row"><label>Gain micro</label><span id="gainVal" style="font-weight:700;font-size:12px">+38 dB</span></div>
-            <input type="range" id="micGain" min="0" max="60" value="38" />
-          </div>
-        </div>
 
-        <div class="s-card">
-          <div class="s-card-title">
-            Noise Gate
-            <label class="switch"><input type="checkbox" id="gateToggle" checked><span class="switch-slider"></span></label>
-          </div>
-          <div id="gateParams" style="display:flex;flex-direction:column;gap:10px">
-            <div class="field">
-              <div class="field-row"><label>Seuil (Threshold)</label><span id="gateThreshVal" style="font-weight:700;font-size:12px">-47 dB</span></div>
-              <input type="range" id="gateThresh" min="-80" max="0" value="-47" />
-              <div class="dsp-meter-row">
-                <div class="dsp-meter-track">
-                  <div class="dsp-meter-fill" id="gateMicFill"></div>
-                  <div class="dsp-meter-thresh" id="gateMicThresh" style="left:41%"></div>
+          <div class="s-card" style="padding:11px 13px;gap:8px;justify-content:space-between">
+            <div class="field-row">
+              <label style="font-size:11.5px">Source vers Line-Out</label>
+              <select id="lineOutSelect" style="width:145px;padding:4px 7px;font-size:11.5px">
+                <option value="audience">Audience</option>
+                <option value="creator">Creator</option>
+                <option value="microphone">Microphone XLR</option>
+                <option value="line_in">Line-In</option>
+              </select>
+            </div>
+            <div class="field" style="gap:4px">
+              <div class="field-row">
+                <label style="font-size:11.5px">Gain préampli XLR</label>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span id="dspLiveMicDb" style="font-size:11px;color:var(--accent-2);font-weight:700;font-variant-numeric:tabular-nums">-∞ dB</span>
+                  <span id="gainVal" style="font-weight:700;font-size:11.5px">+38 dB</span>
                 </div>
-                <span class="dsp-meter-db" id="gateMicDb">-∞ dB</span>
               </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-              <div class="field">
-                <div class="field-row"><label>Attaque</label><span id="gateAtkVal" style="font-weight:700;font-size:12px">2 ms</span></div>
-                <input type="range" id="gateAtk" min="1" max="100" value="2" />
-              </div>
-              <div class="field">
-                <div class="field-row"><label>Relâchement</label><span id="gateRelVal" style="font-weight:700;font-size:12px">80 ms</span></div>
-                <input type="range" id="gateRel" min="10" max="500" step="5" value="80" />
-              </div>
+              <input type="range" id="micGain" min="0" max="60" value="38" />
             </div>
           </div>
         </div>
 
-        <div class="s-card">
-          <div class="s-card-title">
-            Compresseur
-            <label class="switch"><input type="checkbox" id="compToggle" checked><span class="switch-slider"></span></label>
+        <!-- INTERACTIVE PARAMETRIC EQ (DOUBLE-CLICK TO CREATE POINTS) -->
+        <div class="peq-card">
+          <div class="peq-canvas-wrap" id="peqWrap">
+            <svg id="eqSvg" width="100%" height="100%" viewBox="0 0 760 185" preserveAspectRatio="none"></svg>
+            <div class="peq-hint">Double-clic : ajouter un point · Glisser : Fréq / Gain · Clic droit : supprimer</div>
           </div>
-          <div id="compParams" style="display:flex;flex-direction:column;gap:10px">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-              <div class="field">
-                <div class="field-row"><label>Seuil (Threshold)</label><span id="compThreshVal" style="font-weight:700;font-size:12px">-28 dB</span></div>
-                <input type="range" id="compThresh" min="-60" max="0" value="-28" />
-              </div>
-              <div class="field">
-                <div class="field-row"><label>Ratio</label><span id="compRatioVal" style="font-weight:700;font-size:12px">4.0 : 1</span></div>
-                <input type="range" id="compRatio" min="1" max="20" step="0.5" value="4" />
-              </div>
+          <div class="peq-controls-bar">
+            <div class="peq-ctrl-group">
+              <span>Type :</span>
+              <select id="peqType" style="width:118px;padding:4px 7px;font-size:11.5px">
+                <option value="3">Peak (Cloche)</option>
+                <option value="4">Low Shelf</option>
+                <option value="5">High Shelf</option>
+                <option value="1">Low Cut</option>
+                <option value="2">High Cut</option>
+              </select>
             </div>
-            <div class="dsp-meter-row">
-              <div class="dsp-meter-track">
-                <div class="dsp-meter-fill" id="compMicFill"></div>
-                <div class="dsp-meter-thresh" id="compMicThresh" style="left:53%"></div>
-              </div>
-              <span class="dsp-meter-db" id="compMicDb">-∞ dB</span>
+            <span class="pill-badge" id="peqCountBadge" style="font-size:11px">Bandes : 0/6</span>
+            <div class="peq-ctrl-group">
+              <span>Fréq.</span>
+              <input type="number" id="peqFreq" min="20" max="20000" step="10" value="1000" />
+              <span>Hz</span>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-              <div class="field">
-                <div class="field-row"><label>Attaque</label><span id="compAtkVal" style="font-weight:700;font-size:12px">4 ms</span></div>
-                <input type="range" id="compAtk" min="1" max="100" value="4" />
-              </div>
-              <div class="field">
-                <div class="field-row"><label>Relâchement</label><span id="compRelVal" style="font-weight:700;font-size:12px">60 ms</span></div>
-                <input type="range" id="compRel" min="10" max="500" step="5" value="60" />
-              </div>
+            <div class="peq-ctrl-group">
+              <span>Gain</span>
+              <input type="number" id="peqGain" min="-15" max="15" step="0.5" value="0" />
+              <span>dB</span>
             </div>
-            <div class="field">
-              <div class="field-row"><label>Gain de sortie (Make-up)</label><span id="compGainVal" style="font-weight:700;font-size:12px">+6 dB</span></div>
-              <input type="range" id="compGain" min="-12" max="18" value="6" />
+            <div class="peq-ctrl-group">
+              <span>Q</span>
+              <input type="number" id="peqQ" min="0.3" max="10" step="0.1" value="1.4" style="width:56px" />
+            </div>
+            <div style="margin-left:auto;display:flex;gap:6px">
+              <button type="button" class="btn-danger" id="peqDelBandBtn" style="width:auto;padding:4px 9px;font-size:11px">Supprimer point</button>
+              <button type="button" class="btn-ghost" id="peqClearAllBtn" style="padding:4px 9px;font-size:11px">Tout effacer</button>
             </div>
           </div>
         </div>
 
-        <div class="s-card">
-          <div class="s-card-title">
-            Limiteur
-            <label class="switch"><input type="checkbox" id="limToggle" checked><span class="switch-slider"></span></label>
-          </div>
-          <div id="limParams" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <div class="field">
-              <div class="field-row"><label>Seuil plafond</label><span id="limThreshVal" style="font-weight:700;font-size:12px">-6 dB</span></div>
-              <input type="range" id="limThresh" min="-24" max="0" value="-6" />
-              <div class="dsp-meter-row">
-                <div class="dsp-meter-track">
-                  <div class="dsp-meter-fill" id="limMicFill"></div>
-                  <div class="dsp-meter-thresh" id="limMicThresh" style="left:75%"></div>
+        <!-- HORIZONTAL STUDIO SIGNAL CHAIN: NOISE GATE > COMPRESSOR > LIMITER -->
+        <div class="dsp-chain-row">
+          <!-- NOISE GATE -->
+          <div class="dsp-mod-card" id="gateCard">
+            <div class="dsp-mod-head">
+              <span class="dsp-mod-title">
+                Noise Gate
+                <span class="dsp-help-wrap">
+                  <span class="dsp-help-btn">?</span>
+                  <div class="dsp-help-pop">
+                    <strong>Noise Gate</strong> : coupe automatiquement le micro lorsque tu ne parles pas (clavier, ventilateurs, bruit ambiant).<br/>
+                    • <strong>Threshold</strong> : seuil d'ouverture en dB.<br/>
+                    • <strong>Attack</strong> : vitesse d'ouverture.<br/>
+                    • <strong>Release</strong> : délai avant fermeture.
+                  </div>
+                </span>
+              </span>
+              <label class="switch"><input type="checkbox" id="gateToggle" checked><span class="switch-slider"></span></label>
+            </div>
+            <div class="dsp-faders-grid" id="gateParams">
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-live-bar"><div class="v-fader-live-fill" id="gateMicFill"></div></div>
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="gateThreshFill"></div><div class="v-fader-thumb" id="gateThreshThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="gateThresh" min="-80" max="0" value="-47" />
                 </div>
-                <span class="dsp-meter-db" id="limMicDb">-∞ dB</span>
+                <span class="v-fader-lbl">Threshold</span>
+                <span class="v-fader-val" id="gateThreshVal">-47 dB</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="gateAtkFill"></div><div class="v-fader-thumb" id="gateAtkThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="gateAtk" min="1" max="100" value="2" />
+                </div>
+                <span class="v-fader-lbl">Attack</span>
+                <span class="v-fader-val" id="gateAtkVal">2 ms</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="gateRelFill"></div><div class="v-fader-thumb" id="gateRelThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="gateRel" min="10" max="500" step="5" value="80" />
+                </div>
+                <span class="v-fader-lbl">Release</span>
+                <span class="v-fader-val" id="gateRelVal">80 ms</span>
               </div>
             </div>
-            <div class="field">
-              <div class="field-row"><label>Relâchement</label><span id="limRelVal" style="font-weight:700;font-size:12px">60 ms</span></div>
-              <input type="range" id="limRel" min="10" max="300" step="5" value="60" />
+          </div>
+
+          <div class="dsp-chain-arrow">›</div>
+
+          <!-- COMPRESSOR -->
+          <div class="dsp-mod-card" id="compCard">
+            <div class="dsp-mod-head">
+              <span class="dsp-mod-title">
+                Compressor
+                <span class="dsp-help-wrap">
+                  <span class="dsp-help-btn">?</span>
+                  <div class="dsp-help-pop">
+                    <strong>Compressor</strong> : réduit l'écart entre ta voix douce et ta voix forte pour un niveau constant.<br/>
+                    • <strong>Threshold</strong> : seuil de déclenchement.<br/>
+                    • <strong>Attack / Release</strong> : réactivité.<br/>
+                    • <strong>Ratio</strong> : force de compression.<br/>
+                    • <strong>Bias Gain</strong> : rattrapage du volume.
+                  </div>
+                </span>
+              </span>
+              <label class="switch"><input type="checkbox" id="compToggle" checked><span class="switch-slider"></span></label>
+            </div>
+            <div class="dsp-faders-grid" id="compParams">
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-live-bar"><div class="v-fader-live-fill" id="compMicFill"></div></div>
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="compThreshFill"></div><div class="v-fader-thumb" id="compThreshThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="compThresh" min="-60" max="0" value="-28" />
+                </div>
+                <span class="v-fader-lbl">Threshold</span>
+                <span class="v-fader-val" id="compThreshVal">-28 dB</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="compAtkFill"></div><div class="v-fader-thumb" id="compAtkThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="compAtk" min="1" max="100" value="4" />
+                </div>
+                <span class="v-fader-lbl">Attack</span>
+                <span class="v-fader-val" id="compAtkVal">4 ms</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="compRelFill"></div><div class="v-fader-thumb" id="compRelThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="compRel" min="10" max="500" step="5" value="60" />
+                </div>
+                <span class="v-fader-lbl">Release</span>
+                <span class="v-fader-val" id="compRelVal">60 ms</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="compRatioFill"></div><div class="v-fader-thumb" id="compRatioThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="compRatio" min="1" max="20" step="0.5" value="4" />
+                </div>
+                <span class="v-fader-lbl">Ratio</span>
+                <span class="v-fader-val" id="compRatioVal">4.0 : 1</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="compGainFill"></div><div class="v-fader-thumb" id="compGainThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="compGain" min="-12" max="18" value="6" />
+                </div>
+                <span class="v-fader-lbl">Bias Gain</span>
+                <span class="v-fader-val" id="compGainVal">+6 dB</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="s-card">
-          <div class="s-card-title">Égaliseur matériel 6 bandes</div>
-          <div class="eq-svg-box">
-            <svg id="eqSvg" width="100%" height="100%" viewBox="0 0 540 96" preserveAspectRatio="none"></svg>
+          <div class="dsp-chain-arrow">›</div>
+
+          <!-- LIMITER -->
+          <div class="dsp-mod-card" id="limCard">
+            <div class="dsp-mod-head">
+              <span class="dsp-mod-title">
+                Limiter
+                <span class="dsp-help-wrap">
+                  <span class="dsp-help-btn">?</span>
+                  <div class="dsp-help-pop">
+                    <strong>Limiter</strong> : plafond de sécurité empêchant toute saturation (écrêtage) si tu parles très fort ou cries.<br/>
+                    • <strong>Threshold</strong> : niveau maximal autorisé.<br/>
+                    • <strong>Attack / Release</strong> : rapidité d'action et de retour.
+                  </div>
+                </span>
+              </span>
+              <label class="switch"><input type="checkbox" id="limToggle" checked><span class="switch-slider"></span></label>
+            </div>
+            <div class="dsp-faders-grid" id="limParams">
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-live-bar"><div class="v-fader-live-fill" id="limMicFill"></div></div>
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="limThreshFill"></div><div class="v-fader-thumb" id="limThreshThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="limThresh" min="-24" max="0" value="-6" />
+                </div>
+                <span class="v-fader-lbl">Threshold</span>
+                <span class="v-fader-val" id="limThreshVal">-6 dB</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="limAtkFill"></div><div class="v-fader-thumb" id="limAtkThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="limAtk" min="1" max="100" value="1" />
+                </div>
+                <span class="v-fader-lbl">Attack</span>
+                <span class="v-fader-val" id="limAtkVal">1 ms</span>
+              </div>
+              <div class="v-fader-col">
+                <div class="v-fader-stage">
+                  <div class="v-fader-rail"><div class="v-fader-fill" id="limRelFill"></div><div class="v-fader-thumb" id="limRelThumb"></div></div>
+                  <input class="v-fader-native" type="range" id="limRel" min="10" max="300" step="5" value="60" />
+                </div>
+                <span class="v-fader-lbl">Release</span>
+                <span class="v-fader-val" id="limRelVal">60 ms</span>
+              </div>
+            </div>
           </div>
-          <div class="eq-sliders" id="eqSliders"></div>
         </div>
       </div>
 
@@ -2248,6 +2597,7 @@
             <button class="btn-primary" id="checkUpdateBtn">Vérifier les mises à jour</button>
           </div>
           <div id="updateStatus" style="font-size:11.5px;color:var(--ok);min-height:16px"></div>
+          <div id="updateActions" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px"></div>
         </div>
 
         <div class="s-card">
@@ -2460,9 +2810,10 @@ const DISPLAY_CATALOG = [
   {
     app: "Contrôleur", icon: "chip", plugin: false, open: true,
     items: [
-      { id: "disp_bus",        label: "Creator / Audience",    icon: "chip", defaults: {} },
-      { id: "disp_lineout",    label: "État Line-Out",         icon: "mute", defaults: {} },
-      { id: "disp_brightness", label: "Luminosité contrôleur", icon: "sun",  defaults: { showBar: true } },
+      { id: "disp_bus",         label: "Creator / Audience",    icon: "chip",    defaults: {} },
+      { id: "disp_lineout",     label: "État Line-Out",         icon: "mute",    defaults: {} },
+      { id: "disp_lineout_src", label: "Source Line-Out",       icon: "routing", defaults: {} },
+      { id: "disp_brightness",  label: "Luminosité contrôleur", icon: "sun",     defaults: { showBar: true } },
       { id: "disp_page",       label: "Indicateur de page",    icon: "page", defaults: {} },
       { id: "disp_mic_preset", label: "Preset micro actif",    icon: "mic",  defaults: {} }
     ]
@@ -2908,6 +3259,14 @@ function renderTileInner(t) {
       <div class="tile-top"><span class="tile-label">${ICO.mute} Line-Out</span></div>
       ${(t.w >= 2 || t.h >= 2) ? `<div class="tile-sub" data-lineout-src>${srcMap[state.lineOutSource] || "AUDIENCE"}</div>` : ""}
       <div class="tile-val"><span class="pill-badge ${state.lineOutMuted ? "off" : "on"}" data-lineout-badge>${state.lineOutMuted ? "MUET" : "ACTIF"}</span></div>
+    `;
+  }
+  if (t.type === "disp_lineout_src") {
+    const srcMap = { audience: "AUDIENCE", creator: "CREATOR", microphone: "MICRO XLR", line_in: "LINE-IN" };
+    return `
+      <div class="tile-top"><span class="tile-label">${ICO.routing} Line-Out</span></div>
+      <div class="tile-val" data-lineout-src-main style="font-size:13.5px;color:${state.lineOutMuted ? "var(--danger)" : "var(--lcd-accent2)"}">${srcMap[state.lineOutSource] || "AUDIENCE"}</div>
+      ${state.lineOutMuted ? `<div class="tile-sub" data-lineout-src-mute style="color:var(--danger);font-weight:700">MUET</div>` : `<div class="tile-sub" data-lineout-src-mute style="display:none"></div>`}
     `;
   }
   if (t.type === "disp_brightness") {
@@ -3947,6 +4306,8 @@ function renderInspector() {
       body.innerHTML = `<div class="field"><div class="tile-sub" style="font-size:12px">Synchronisé automatiquement avec le bus actif (CREATOR / AUDIENCE) du Stream 200 XLR.</div></div>`;
     } else if (tile.type === "disp_lineout") {
       body.innerHTML = `<div class="field"><div class="tile-sub" style="font-size:12px">Affiche en temps réel l'état (ACTIF / MUET) de la sortie matérielle LINE-OUT.</div></div>`;
+    } else if (tile.type === "disp_lineout_src") {
+      body.innerHTML = `<div class="field"><div class="tile-sub" style="font-size:12px">Affiche en temps réel la source audio routée vers la sortie matérielle LINE-OUT (Audience, Creator, Micro XLR ou Line-In).</div></div>`;
     } else if (tile.type === "disp_cpu_ram") {
       const m = tile.cfg.mode || "both";
       body.innerHTML = `
@@ -4162,65 +4523,325 @@ function renderRouting(highlightChannel = null) {
   attachMarqueeMeasurements($("#pane-routing"));
 }
 
-/* ======================== SETTINGS: EQ & PLUGINS ======================== */
+/* ======================== SETTINGS: INTERACTIVE PARAMETRIC EQ ======================== */
 const EQ_FREQS = ["63Hz", "160Hz", "400Hz", "1kHz", "3.2kHz", "10kHz"];
-function renderEq() {
-  const sliders = $("#eqSliders");
-  sliders.innerHTML = "";
-  state.eqBands.forEach((db, i) => {
-    const col = document.createElement("div");
-    col.className = "eq-band";
-    col.innerHTML = `
-      <span class="eq-db">${db > 0 ? "+" + db : db} dB</span>
-      <input type="range" min="-12" max="12" value="${db}" />
-      <span>${EQ_FREQS[i]}</span>
-    `;
-    col.querySelector("input").oninput = (e) => {
-      state.eqBands[i] = +e.target.value;
-      col.querySelector(".eq-db").textContent = (state.eqBands[i] > 0 ? "+" : "") + state.eqBands[i] + " dB";
-      drawEqCurve();
-    };
-    col.querySelector("input").onchange = () => pushDspToNative();
-    sliders.appendChild(col);
-  });
-  drawEqCurve();
-}
+const EQ_SPEC_HZ = [63, 160, 400, 1000, 3200, 10000];
+const PEQ_X0 = 36, PEQ_X1 = 744, PEQ_Y0 = 14, PEQ_Y1 = 162;
+const PEQ_MIN_F = 20, PEQ_MAX_F = 20000;
+const PEQ_LOG_MIN = Math.log10(PEQ_MIN_F), PEQ_LOG_MAX = Math.log10(PEQ_MAX_F);
 
+let parametricEq = [
+  { filterType: 1, frequencyHz: 75,   q: 0.7, gainDb: 0.0 },
+  { filterType: 3, frequencyHz: 180,  q: 1.2, gainDb: 2.0 },
+  { filterType: 3, frequencyHz: 420,  q: 1.8, gainDb: -2.0 },
+  { filterType: 5, frequencyHz: 8500, q: 0.9, gainDb: -1.5 }
+];
+let selectedPeqIdx = 0;
+let draggingPeqIdx = -1;
 let lastMicPeakNorm = 0;
 let lastMicBands = [0, 0, 0, 0, 0, 0];
+
+function eqBandsToParametric(eqBands) {
+  const out = [];
+  if (!Array.isArray(eqBands)) return out;
+  eqBands.forEach((g, i) => {
+    if (Math.abs(g) >= 0.25 && out.length < 6) {
+      out.push({
+        filterType: i === 0 ? 4 : (i === 5 ? 5 : 3),
+        frequencyHz: EQ_SPEC_HZ[i] || 1000,
+        q: 1.4,
+        gainDb: Math.max(-15, Math.min(15, +g))
+      });
+    }
+  });
+  return out;
+}
+
+function peqFreqToX(f) {
+  const lf = Math.log10(Math.max(PEQ_MIN_F, Math.min(PEQ_MAX_F, f)));
+  return PEQ_X0 + ((lf - PEQ_LOG_MIN) / (PEQ_LOG_MAX - PEQ_LOG_MIN)) * (PEQ_X1 - PEQ_X0);
+}
+function peqXToFreq(x) {
+  const t = Math.max(0, Math.min(1, (x - PEQ_X0) / (PEQ_X1 - PEQ_X0)));
+  return Math.round(Math.pow(10, PEQ_LOG_MIN + t * (PEQ_LOG_MAX - PEQ_LOG_MIN)));
+}
+function peqDbToY(db) {
+  const c = Math.max(-15, Math.min(15, db));
+  return PEQ_Y0 + ((15 - c) / 30) * (PEQ_Y1 - PEQ_Y0);
+}
+function peqYToDb(y) {
+  const t = Math.max(0, Math.min(1, (y - PEQ_Y0) / (PEQ_Y1 - PEQ_Y0)));
+  return Math.round((15 - t * 30) * 2) / 2;
+}
+
+// Smooth studio biquad magnitude response (dB) for visual EQ curve
+function evalPeqBandDb(band, freq) {
+  const fc = Math.max(20, Math.min(20000, band.frequencyHz || 1000));
+  const q = Math.max(0.3, Math.min(10, band.q || 1.4));
+  const g = Math.max(-15, Math.min(15, band.gainDb || 0));
+  const r = freq / fc;
+  const lr = Math.log2(r);
+
+  if (band.filterType === 1) { // Low Cut (High-Pass)
+    const rr = fc / freq;
+    return -10 * Math.log10(1 + Math.pow(rr, 4 * Math.max(0.7, Math.min(2, q))));
+  }
+  if (band.filterType === 2) { // High Cut (Low-Pass)
+    return -10 * Math.log10(1 + Math.pow(r, 4 * Math.max(0.7, Math.min(2, q))));
+  }
+  if (band.filterType === 4) { // Low Shelf
+    return g / (1 + Math.pow(r, 2.4 * Math.min(2.5, q)));
+  }
+  if (band.filterType === 5) { // High Shelf
+    return g / (1 + Math.pow(fc / freq, 2.4 * Math.min(2.5, q)));
+  }
+  // Peak / Bell (filterType === 3)
+  const bw = 1.15 / q;
+  return g * Math.exp(-0.5 * Math.pow(lr / bw, 2));
+}
+
+function syncPeqControlsBar() {
+  const badge = $("#peqCountBadge");
+  if (badge) badge.textContent = `Bandes : ${parametricEq.length}/6`;
+  const hasSel = selectedPeqIdx >= 0 && selectedPeqIdx < parametricEq.length;
+  const b = hasSel ? parametricEq[selectedPeqIdx] : null;
+  if ($("#peqType"))  { $("#peqType").disabled = !hasSel; if (b) $("#peqType").value = String(b.filterType); }
+  if ($("#peqFreq"))  { $("#peqFreq").disabled = !hasSel; if (b) $("#peqFreq").value = Math.round(b.frequencyHz); }
+  if ($("#peqGain"))  { $("#peqGain").disabled = !hasSel || b.filterType === 1 || b.filterType === 2; if (b) $("#peqGain").value = (b.filterType === 1 || b.filterType === 2) ? 0 : b.gainDb.toFixed(1); }
+  if ($("#peqQ"))     { $("#peqQ").disabled = !hasSel; if (b) $("#peqQ").value = b.q.toFixed(1); }
+  if ($("#peqDelBandBtn")) $("#peqDelBandBtn").disabled = !hasSel;
+}
+
+function renderEq() {
+  syncPeqControlsBar();
+  drawEqCurve(lastMicBands);
+}
 
 function drawEqCurve(micBands = lastMicBands) {
   const svg = $("#eqSvg");
   if (!svg) return;
-  const pts = state.eqBands.map((db, i) => {
-    const x = 30 + i * 96;
-    const y = 48 - (db / 12) * 36;
-    return [x, y];
-  });
-  let d = `M 0 48 L ${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const mx = (pts[i][0] + pts[i + 1][0]) / 2;
-    d += ` C ${mx} ${pts[i][1]}, ${mx} ${pts[i + 1][1]}, ${pts[i + 1][0]} ${pts[i + 1][1]}`;
-  }
-  d += ` L 540 48`;
 
-  // Real 6-band frequency spectrum (63Hz, 160Hz, 400Hz, 1kHz, 3.2kHz, 10kHz) in dB scale (-60..0 dB)
-  const liveBars = pts.map(([x], i) => {
-    const raw = (Array.isArray(micBands) && typeof micBands[i] === "number") ? micBands[i] : 0;
-    const bandDb = raw > 0.0005 ? Math.max(-60, 20 * Math.log10(raw)) : -60;
-    const norm = Math.max(0, Math.min(1, (bandDb + 60) / 60));
-    const barH = Math.round(norm * 88);
-    const barY = 94 - barH;
-    return `<rect x="${x - 18}" y="${barY}" width="36" height="${barH}" rx="4" fill="var(--accent-2)" opacity="${norm > 0.02 ? 0.38 : 0}"/>`;
+  // 1. Background grid (dB horizontal lines + log frequency vertical lines 100, 1k, 10k)
+  const dbTicks = [15, 10, 5, 0, -5, -10, -15];
+  const hLines = dbTicks.map(db => {
+    const y = peqDbToY(db).toFixed(1);
+    const isZero = db === 0;
+    return `<line x1="${PEQ_X0}" y1="${y}" x2="${PEQ_X1}" y2="${y}" stroke="${isZero ? "var(--border-strong)" : "var(--border)"}" stroke-width="${isZero ? 1.2 : 0.7}" opacity="${isZero ? 0.9 : 0.55}"/>
+            <text x="${PEQ_X0 - 6}" y="${(+y + 3).toFixed(1)}" text-anchor="end" fill="var(--text-faint)" font-size="9.5" font-family="inherit">${db}</text>`;
+  }).join("");
+
+  const fTicks = [[100, "100"], [1000, "1k"], [10000, "10k"]];
+  const vLines = fTicks.map(([f, lbl]) => {
+    const x = peqFreqToX(f).toFixed(1);
+    return `<line x1="${x}" y1="${PEQ_Y0}" x2="${x}" y2="${PEQ_Y1}" stroke="var(--border-strong)" stroke-width="0.9" opacity="0.65"/>
+            <text x="${+x + 4}" y="${PEQ_Y1 + 13}" fill="var(--text-faint)" font-size="9.5" font-family="inherit">${lbl}</text>`;
+  }).join("");
+
+  // 2. Live 6-band mic spectrum analyzer behind the EQ curve
+  let specPath = "";
+  let specBars = "";
+  if (Array.isArray(micBands) && micBands.length === 6) {
+    const sPts = EQ_SPEC_HZ.map((f, i) => {
+      const raw = typeof micBands[i] === "number" ? micBands[i] : 0;
+      const bDb = raw > 0.0005 ? Math.max(-60, 20 * Math.log10(raw)) : -60;
+      const norm = Math.max(0, Math.min(1, (bDb + 60) / 60));
+      const x = peqFreqToX(f);
+      const y = PEQ_Y1 - norm * (PEQ_Y1 - PEQ_Y0);
+      return [x, y, norm];
+    });
+    specBars = sPts.map(([x, y, norm]) => {
+      const h = Math.max(0, PEQ_Y1 - y);
+      return norm > 0.02 ? `<rect x="${(x - 14).toFixed(1)}" y="${y.toFixed(1)}" width="28" height="${h.toFixed(1)}" rx="3" fill="var(--accent-2)" opacity="0.18"/>` : "";
+    }).join("");
+    if (sPts.some(p => p[2] > 0.02)) {
+      let sp = `M ${PEQ_X0} ${PEQ_Y1} L ${sPts[0][0].toFixed(1)} ${sPts[0][1].toFixed(1)}`;
+      for (let i = 0; i < sPts.length - 1; i++) {
+        const mx = ((sPts[i][0] + sPts[i + 1][0]) / 2).toFixed(1);
+        sp += ` C ${mx} ${sPts[i][1].toFixed(1)}, ${mx} ${sPts[i + 1][1].toFixed(1)}, ${sPts[i + 1][0].toFixed(1)} ${sPts[i + 1][1].toFixed(1)}`;
+      }
+      sp += ` L ${PEQ_X1} ${PEQ_Y1} Z`;
+      specPath = `<path d="${sp}" fill="var(--accent-2)" opacity="0.16"/>`;
+    }
+  }
+
+  // 3. Combined parametric EQ response curve (140 smooth log samples)
+  const N = 140;
+  let curveD = "";
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const f = Math.pow(10, PEQ_LOG_MIN + t * (PEQ_LOG_MAX - PEQ_LOG_MIN));
+    let totalDb = 0;
+    for (const b of parametricEq) totalDb += evalPeqBandDb(b, f);
+    const x = (PEQ_X0 + t * (PEQ_X1 - PEQ_X0)).toFixed(1);
+    const y = peqDbToY(totalDb).toFixed(1);
+    curveD += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+  }
+  const zeroY = peqDbToY(0).toFixed(1);
+  const fillD = `${curveD} L ${PEQ_X1} ${zeroY} L ${PEQ_X0} ${zeroY} Z`;
+
+  // 4. Draggable band points
+  const bandColors = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#f472b6", "#fb7185"];
+  const ptsSvg = parametricEq.map((b, idx) => {
+    const x = peqFreqToX(b.frequencyHz).toFixed(1);
+    const y = peqDbToY((b.filterType === 1 || b.filterType === 2) ? 0 : b.gainDb).toFixed(1);
+    const isSel = idx === selectedPeqIdx;
+    const col = bandColors[idx % bandColors.length];
+    return `
+      <g data-peq-pt="${idx}" style="cursor:grab">
+        ${isSel ? `<circle cx="${x}" cy="${y}" r="11" fill="${col}" opacity="0.22"/>` : ""}
+        <circle cx="${x}" cy="${y}" r="${isSel ? 6.5 : 5.5}" fill="${col}" stroke="#ffffff" stroke-width="${isSel ? 2 : 1.3}"/>
+        <text x="${x}" y="${(+y + 3).toFixed(1)}" text-anchor="middle" fill="#0b0d12" font-size="8" font-weight="800" pointer-events="none">${idx + 1}</text>
+      </g>`;
   }).join("");
 
   svg.innerHTML = `
-    <line x1="0" y1="48" x2="540" y2="48" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
-    ${liveBars}
-    <path d="${d} L 540 96 L 0 96 Z" fill="var(--accent-soft)"/>
-    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-    ${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--accent-2)" stroke="var(--bg-panel)" stroke-width="1.5"/>`).join("")}
+    ${hLines}
+    ${vLines}
+    ${specPath}
+    ${specBars}
+    <path d="${fillD}" fill="var(--accent)" opacity="0.16"/>
+    <path d="${curveD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/>
+    ${ptsSvg}
   `;
+}
+
+// Parametric EQ pointer interactions (double-click to add, drag to move, right-click to delete, wheel for Q)
+(function initPeqInteractions() {
+  const wrap = $("#peqWrap");
+  const svg = $("#eqSvg");
+  if (!wrap || !svg) return;
+
+  function clientToSvg(e) {
+    const r = svg.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * 760,
+      y: ((e.clientY - r.top) / r.height) * 185
+    };
+  }
+
+  function hitTestPoint(x, y) {
+    for (let i = parametricEq.length - 1; i >= 0; i--) {
+      const b = parametricEq[i];
+      const px = peqFreqToX(b.frequencyHz);
+      const py = peqDbToY((b.filterType === 1 || b.filterType === 2) ? 0 : b.gainDb);
+      if (Math.hypot(x - px, y - py) <= 13) return i;
+    }
+    return -1;
+  }
+
+  wrap.addEventListener("dblclick", (e) => {
+    const { x, y } = clientToSvg(e);
+    if (hitTestPoint(x, y) !== -1) return;
+    if (parametricEq.length >= 6) return toast("6 bandes EQ maximum sur le Stream 200 XLR");
+    const freq = peqXToFreq(x);
+    const gain = peqYToDb(y);
+    let type = 3; // Peak by default
+    if (freq < 80 && gain < -4) type = 1; // Low Cut
+    else if (freq > 11000 && gain < -4) type = 2; // High Cut
+    parametricEq.push({ filterType: type, frequencyHz: freq, q: 1.4, gainDb: (type === 1 || type === 2) ? 0 : gain });
+    selectedPeqIdx = parametricEq.length - 1;
+    renderEq();
+    pushDspToNative();
+  });
+
+  wrap.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const { x, y } = clientToSvg(e);
+    const idx = hitTestPoint(x, y);
+    if (idx !== -1) {
+      selectedPeqIdx = idx;
+      draggingPeqIdx = idx;
+      renderEq();
+    }
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (draggingPeqIdx < 0 || draggingPeqIdx >= parametricEq.length) return;
+    const { x, y } = clientToSvg(e);
+    const b = parametricEq[draggingPeqIdx];
+    b.frequencyHz = peqXToFreq(x);
+    if (b.filterType !== 1 && b.filterType !== 2) {
+      b.gainDb = peqYToDb(y);
+    }
+    renderEq();
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (draggingPeqIdx >= 0) {
+      draggingPeqIdx = -1;
+      pushDspToNative();
+    }
+  });
+
+  wrap.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    const { x, y } = clientToSvg(e);
+    const idx = hitTestPoint(x, y);
+    if (idx !== -1) {
+      parametricEq.splice(idx, 1);
+      selectedPeqIdx = Math.min(selectedPeqIdx, parametricEq.length - 1);
+      renderEq();
+      pushDspToNative();
+    }
+  });
+
+  wrap.addEventListener("wheel", (e) => {
+    if (selectedPeqIdx < 0 || selectedPeqIdx >= parametricEq.length) return;
+    e.preventDefault();
+    const b = parametricEq[selectedPeqIdx];
+    b.q = Math.max(0.3, Math.min(10, Math.round((b.q + (e.deltaY < 0 ? 0.2 : -0.2)) * 10) / 10));
+    renderEq();
+    pushDspToNative();
+  }, { passive: false });
+
+  $("#peqType").onchange = (e) => {
+    if (selectedPeqIdx < 0 || selectedPeqIdx >= parametricEq.length) return;
+    parametricEq[selectedPeqIdx].filterType = +e.target.value;
+    renderEq();
+    pushDspToNative();
+  };
+  $("#peqFreq").onchange = (e) => {
+    if (selectedPeqIdx < 0 || selectedPeqIdx >= parametricEq.length) return;
+    parametricEq[selectedPeqIdx].frequencyHz = Math.max(20, Math.min(20000, +e.target.value || 1000));
+    renderEq();
+    pushDspToNative();
+  };
+  $("#peqGain").onchange = (e) => {
+    if (selectedPeqIdx < 0 || selectedPeqIdx >= parametricEq.length) return;
+    parametricEq[selectedPeqIdx].gainDb = Math.max(-15, Math.min(15, +e.target.value || 0));
+    renderEq();
+    pushDspToNative();
+  };
+  $("#peqQ").onchange = (e) => {
+    if (selectedPeqIdx < 0 || selectedPeqIdx >= parametricEq.length) return;
+    parametricEq[selectedPeqIdx].q = Math.max(0.3, Math.min(10, +e.target.value || 1.4));
+    renderEq();
+    pushDspToNative();
+  };
+  $("#peqDelBandBtn").onclick = () => {
+    if (selectedPeqIdx < 0 || selectedPeqIdx >= parametricEq.length) return;
+    parametricEq.splice(selectedPeqIdx, 1);
+    selectedPeqIdx = Math.min(selectedPeqIdx, parametricEq.length - 1);
+    renderEq();
+    pushDspToNative();
+  };
+  $("#peqClearAllBtn").onclick = () => {
+    parametricEq = [];
+    selectedPeqIdx = -1;
+    renderEq();
+    pushDspToNative();
+  };
+})();
+
+function updateVerticalFaderVisual(inputId, fillId, thumbId) {
+  const el = $("#" + inputId);
+  const fill = $("#" + fillId);
+  const thumb = $("#" + thumbId);
+  if (!el) return;
+  const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+  const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+  if (fill) fill.style.height = pct + "%";
+  if (thumb) thumb.style.bottom = pct + "%";
 }
 
 function updateDspLiveMeters(micPeakNorm, micBands) {
@@ -4228,33 +4849,31 @@ function updateDspLiveMeters(micPeakNorm, micBands) {
   if (Array.isArray(micBands) && micBands.length === 6) lastMicBands = micBands;
   const db = micPeakNorm > 0.0001 ? Math.max(-80, 20 * Math.log10(micPeakNorm)) : -80;
   const dbLabel = db <= -79.5 ? "-∞ dB" : `${db.toFixed(0)} dB`;
+  if ($("#dspLiveMicDb")) $("#dspLiveMicDb").textContent = dbLabel;
 
-  // Noise Gate (-80..0 dB)
+  // Noise Gate vertical live bar (-80..0 dB)
   const gThresh = +$("#gateThresh").value;
   const gPct = Math.max(0, Math.min(100, ((db + 80) / 80) * 100));
-  const gThPct = Math.max(0, Math.min(100, ((gThresh + 80) / 80) * 100));
-  $("#gateMicThresh").style.left = gThPct + "%";
-  $("#gateMicFill").style.width = gPct + "%";
-  $("#gateMicFill").style.background = (db >= gThresh || !$("#gateToggle").checked) ? "var(--ok)" : "var(--text-faint)";
-  $("#gateMicDb").textContent = dbLabel;
+  if ($("#gateMicFill")) {
+    $("#gateMicFill").style.height = gPct + "%";
+    $("#gateMicFill").style.background = (db >= gThresh || !$("#gateToggle").checked) ? "var(--ok)" : "var(--text-faint)";
+  }
 
-  // Compressor (-60..0 dB)
+  // Compressor vertical live bar (-60..0 dB)
   const cThresh = +$("#compThresh").value;
   const cPct = Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
-  const cThPct = Math.max(0, Math.min(100, ((cThresh + 60) / 60) * 100));
-  $("#compMicThresh").style.left = cThPct + "%";
-  $("#compMicFill").style.width = cPct + "%";
-  $("#compMicFill").style.background = ($("#compToggle").checked && db >= cThresh) ? "var(--warn)" : "var(--accent-2)";
-  $("#compMicDb").textContent = dbLabel;
+  if ($("#compMicFill")) {
+    $("#compMicFill").style.height = cPct + "%";
+    $("#compMicFill").style.background = ($("#compToggle").checked && db >= cThresh) ? "var(--warn)" : "var(--accent-2)";
+  }
 
-  // Limiter (-24..0 dB)
+  // Limiter vertical live bar (-24..0 dB)
   const lThresh = +$("#limThresh").value;
   const lPct = Math.max(0, Math.min(100, ((db + 24) / 24) * 100));
-  const lThPct = Math.max(0, Math.min(100, ((lThresh + 24) / 24) * 100));
-  $("#limMicThresh").style.left = lThPct + "%";
-  $("#limMicFill").style.width = lPct + "%";
-  $("#limMicFill").style.background = ($("#limToggle").checked && db >= lThresh) ? "var(--danger)" : "var(--ok)";
-  $("#limMicDb").textContent = dbLabel;
+  if ($("#limMicFill")) {
+    $("#limMicFill").style.height = lPct + "%";
+    $("#limMicFill").style.background = ($("#limToggle").checked && db >= lThresh) ? "var(--danger)" : "var(--ok)";
+  }
 
   drawEqCurve(lastMicBands);
 }
@@ -4425,6 +5044,8 @@ function openSettingsTab(tabKey, highlightChannel = null) {
     tabKey = "general";
   }
   $("#settingsModal").classList.add("open");
+  const sm = $("#settingsModal .settings-modal");
+  if (sm) sm.classList.toggle("wide-dsp", tabKey === "dsp");
   $$(".s-tab").forEach(x => x.classList.toggle("active", x.dataset.stab === tabKey));
   $$(".settings-pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + tabKey));
   $("#settingsHeading").textContent = HEADINGS[tabKey] || "Paramètres";
@@ -4471,6 +5092,7 @@ $("#encDead").oninput = (e) => $("#encDeadVal").textContent = `${e.target.value}
 $("#encDead").addEventListener("change", () => pushConfigToNative());
 $("#autostartToggle").addEventListener("change", () => pushConfigToNative());
 $("#trayToggle").addEventListener("change", () => pushConfigToNative());
+if ($("#autoUpdateToggle")) $("#autoUpdateToggle").addEventListener("change", () => pushConfigToNative());
 $("#lineOutSelect").onchange = (e) => {
   state.lineOutSource = e.target.value;
   sendNative({ cmd: "setLineOutSource", source: e.target.value });
@@ -4489,10 +5111,26 @@ function syncDspLabels() {
   const cg = +$("#compGain").value;
   $("#compGainVal").textContent = `${cg > 0 ? "+" + cg : cg} dB`;
   $("#limThreshVal").textContent = `${$("#limThresh").value} dB`;
+  if ($("#limAtkVal") && $("#limAtk")) $("#limAtkVal").textContent = `${$("#limAtk").value} ms`;
   $("#limRelVal").textContent = `${$("#limRel").value} ms`;
-  $("#gateParams").style.opacity = $("#gateToggle").checked ? "1" : "0.42";
-  $("#compParams").style.opacity = $("#compToggle").checked ? "1" : "0.42";
-  $("#limParams").style.opacity = $("#limToggle").checked ? "1" : "0.42";
+  $("#gateParams").style.opacity = $("#gateToggle").checked ? "1" : "0.38";
+  $("#compParams").style.opacity = $("#compToggle").checked ? "1" : "0.38";
+  $("#limParams").style.opacity = $("#limToggle").checked ? "1" : "0.38";
+
+  [
+    ["gateThresh", "gateThreshFill", "gateThreshThumb"],
+    ["gateAtk",    "gateAtkFill",    "gateAtkThumb"],
+    ["gateRel",    "gateRelFill",    "gateRelThumb"],
+    ["compThresh", "compThreshFill", "compThreshThumb"],
+    ["compAtk",    "compAtkFill",    "compAtkThumb"],
+    ["compRel",    "compRelFill",    "compRelThumb"],
+    ["compRatio",  "compRatioFill",  "compRatioThumb"],
+    ["compGain",   "compGainFill",   "compGainThumb"],
+    ["limThresh",  "limThreshFill",  "limThreshThumb"],
+    ["limAtk",     "limAtkFill",     "limAtkThumb"],
+    ["limRel",     "limRelFill",     "limRelThumb"]
+  ].forEach(([i, f, t]) => updateVerticalFaderVisual(i, f, t));
+
   updateDspLiveMeters(lastMicPeakNorm);
 }
 
@@ -4537,14 +5175,18 @@ function pushDspToNative() {
     compMakeUpDb: +$("#compGain").value,
     limiterEnabled: $("#limToggle").checked,
     limiterThresholdDb: +$("#limThresh").value,
+    limiterAttackMs: $("#limAtk") ? +$("#limAtk").value : 1,
     limiterReleaseMs: +$("#limRel").value,
-    eqBands: state.eqBands
+    eqBands: state.eqBands,
+    parametricEq: parametricEq
   });
 }
 
-["#micGain", "#gateThresh", "#gateAtk", "#gateRel", "#compThresh", "#compRatio", "#compAtk", "#compRel", "#compGain", "#limThresh", "#limRel"].forEach(sel => {
-  $(sel).addEventListener("input", syncDspLabels);
-  $(sel).addEventListener("change", pushDspToNative);
+["#micGain", "#gateThresh", "#gateAtk", "#gateRel", "#compThresh", "#compRatio", "#compAtk", "#compRel", "#compGain", "#limThresh", "#limAtk", "#limRel"].forEach(sel => {
+  if ($(sel)) {
+    $(sel).addEventListener("input", syncDspLabels);
+    $(sel).addEventListener("change", pushDspToNative);
+  }
 });
 ["#gateToggle", "#compToggle", "#limToggle"].forEach(sel => {
   $(sel).addEventListener("change", pushDspToNative);
@@ -4567,8 +5209,15 @@ $("#dspPreset").onchange = () => {
   $("#compGain").value = s.compMakeUpDb ?? 3;
   $("#limToggle").checked = s.limiterEnabled !== false;
   $("#limThresh").value = s.limiterThresholdDb ?? -3;
+  if ($("#limAtk")) $("#limAtk").value = s.limiterAttackMs ?? 1;
   $("#limRel").value = s.limiterReleaseMs ?? 60;
   if (Array.isArray(s.eqBands) && s.eqBands.length === 6) state.eqBands = [...s.eqBands];
+  if (Array.isArray(s.parametricEq) && s.parametricEq.length > 0) {
+    parametricEq = structuredClone(s.parametricEq);
+  } else {
+    parametricEq = eqBandsToParametric(state.eqBands);
+  }
+  selectedPeqIdx = parametricEq.length ? 0 : -1;
   renderEq();
   pushDspToNative();
 };
@@ -4693,14 +5342,16 @@ function readCurrentDspState() {
     compMakeUpDb: +$("#compGain").value,
     limiterEnabled: $("#limToggle").checked,
     limiterThresholdDb: +$("#limThresh").value,
+    limiterAttackMs: $("#limAtk") ? +$("#limAtk").value : 1,
     limiterReleaseMs: +$("#limRel").value,
-    eqBands: [...state.eqBands]
+    eqBands: [...state.eqBands],
+    parametricEq: structuredClone(parametricEq)
   };
 }
 
 function applyDspStateToUiAndHw(d) {
   if (!d) return;
-  if ($("#dspPreset") && d.preset && ["radio", "flat", "podcast"].includes(d.preset)) $("#dspPreset").value = d.preset;
+  if ($("#dspPreset") && d.preset && dspPresets.some(p => p.id === d.preset)) $("#dspPreset").value = d.preset;
   $("#micGain").value = d.gainDb;
   $("#gateToggle").checked = !!d.gateEnabled;
   $("#gateThresh").value = d.gateThresholdDb;
@@ -4714,8 +5365,15 @@ function applyDspStateToUiAndHw(d) {
   $("#compGain").value = d.compMakeUpDb;
   $("#limToggle").checked = !!d.limiterEnabled;
   $("#limThresh").value = d.limiterThresholdDb;
+  if ($("#limAtk")) $("#limAtk").value = d.limiterAttackMs ?? 1;
   $("#limRel").value = d.limiterReleaseMs;
   if (Array.isArray(d.eqBands) && d.eqBands.length === 6) state.eqBands = [...d.eqBands];
+  if (Array.isArray(d.parametricEq)) {
+    parametricEq = structuredClone(d.parametricEq);
+  } else {
+    parametricEq = eqBandsToParametric(state.eqBands);
+  }
+  selectedPeqIdx = parametricEq.length ? 0 : -1;
   renderEq();
   pushDspToNative();
 }
@@ -5153,11 +5811,81 @@ $("#thTabInstalled").onclick = () => { themeStoreTab = "installed"; $("#thTabIns
 $("#thTabStore").onclick = () => { themeStoreTab = "store"; $("#thTabStore").className = "btn-primary"; $("#thTabInstalled").className = "btn-ghost"; renderThemeStore(); };
 $("#sideloadThemeBtn").onclick = () => toast("Sélection d'archive .hsmtheme locale");
 
-// About actions
+// About actions (real GitHub Releases HTTPS check + SHA-256 verified install)
+let lastUpdateInfo = null;
 $("#checkUpdateBtn").onclick = () => {
-  $("#updateStatus").textContent = "Vérification GitHub Releases…";
-  setTimeout(() => { $("#updateStatus").textContent = "✓ Vous utilisez la dernière version (v0.3.0)"; }, 650);
+  $("#updateStatus").style.color = "var(--text-muted)";
+  $("#updateStatus").textContent = "Vérification sur GitHub Releases…";
+  if ($("#updateActions")) $("#updateActions").style.display = "none";
+  if (IS_NATIVE) {
+    sendNative({ cmd: "checkForUpdates" });
+  } else {
+    setTimeout(() => {
+      $("#updateStatus").style.color = "var(--ok)";
+      $("#updateStatus").textContent = "✓ Vous utilisez la dernière version (v0.3.0)";
+    }, 450);
+  }
 };
+
+function handleUpdateCheckResult(msg) {
+  lastUpdateInfo = msg;
+  const st = $("#updateStatus");
+  const act = $("#updateActions");
+  if (!msg.ok) {
+    if (!msg.silentStartup && st) {
+      st.style.color = "var(--warn)";
+      st.textContent = `Vérification impossible : ${msg.error || "hors ligne"}`;
+    }
+    return;
+  }
+  if (msg.updateAvailable) {
+    if (st) {
+      st.style.color = "var(--accent-2)";
+      st.textContent = `Nouvelle version v${msg.latestVersion} disponible (actuelle : v${msg.currentVersion})`;
+    }
+    if (act) {
+      act.style.display = "flex";
+      act.innerHTML = `
+        <button class="btn-primary" id="installUpdateBtn" style="padding:6px 12px;font-size:12px">Télécharger et installer</button>
+        ${msg.releaseUrl ? `<button class="btn-ghost" id="openReleaseBtn" style="padding:6px 12px;font-size:12px">Voir sur GitHub</button>` : ""}
+      `;
+      $("#installUpdateBtn").onclick = () => {
+        st.style.color = "var(--text-muted)";
+        st.textContent = "Téléchargement et vérification SHA-256 en cours…";
+        $("#installUpdateBtn").disabled = true;
+        sendNative({
+          cmd: "installUpdate",
+          downloadUrl: msg.downloadUrl || "",
+          releaseUrl: msg.releaseUrl || "",
+          assetName: msg.assetName || `OpenStreamControl-Setup-${msg.latestVersion}.exe`,
+          expectedSha256: msg.expectedSha256 || ""
+        });
+      };
+      if ($("#openReleaseBtn")) {
+        $("#openReleaseBtn").onclick = () => sendNative({ cmd: "openUrl", url: msg.releaseUrl });
+      }
+    }
+    toast(`Mise à jour v${msg.latestVersion} disponible (Paramètres → À propos)`);
+  } else if (!msg.silentStartup) {
+    if (st) {
+      st.style.color = "var(--ok)";
+      st.textContent = msg.noReleasePublished
+        ? `✓ Version actuelle : v${msg.currentVersion} (aucune release publiée sur GitHub)`
+        : `✓ Vous utilisez la dernière version (v${msg.currentVersion})`;
+    }
+    if (act) act.style.display = "none";
+  }
+}
+
+function handleUpdateInstallResult(msg) {
+  const st = $("#updateStatus");
+  if (st) {
+    st.style.color = msg.ok ? "var(--ok)" : "var(--danger)";
+    st.textContent = msg.message || (msg.ok ? "Installeur lancé" : "Échec de la mise à jour");
+  }
+  if ($("#installUpdateBtn")) $("#installUpdateBtn").disabled = false;
+  toast(msg.message || (msg.ok ? "Mise à jour lancée" : "Échec du téléchargement"));
+}
 $("#resetAppBtn").onclick = () => {
   askConfirm({
     title: "Réinitialiser OpenStreamControl ?",
@@ -5223,7 +5951,7 @@ function exportBackendConfig() {
       encoderDeadzoneTicks: $("#encDead") ? +$("#encDead").value : 2,
       startWithOs: $("#autostartToggle") ? $("#autostartToggle").checked : false,
       startMinimized: $("#trayToggle") ? $("#trayToggle").checked : true,
-      checkUpdatesOnStartup: true
+      checkUpdatesOnStartup: $("#autoUpdateToggle") ? $("#autoUpdateToggle").checked : true
     },
     pages: state.pages.map((p, idx) => ({
       name: p.name || `Page ${idx + 1}`,
@@ -5286,6 +6014,7 @@ function applyBackendConfig(cfg) {
     }
     if ($("#autostartToggle")) $("#autostartToggle").checked = !!cfg.general.startWithOs;
     if ($("#trayToggle")) $("#trayToggle").checked = cfg.general.startMinimized !== false;
+    if ($("#autoUpdateToggle")) $("#autoUpdateToggle").checked = cfg.general.checkUpdatesOnStartup !== false;
   }
   if (Array.isArray(cfg.dspPresets) && cfg.dspPresets.length > 0) {
     dspPresets = cfg.dspPresets;
@@ -5306,8 +6035,15 @@ function applyBackendConfig(cfg) {
     if ($("#compGain")) $("#compGain").value = d.compMakeUpDb ?? 6;
     if ($("#limToggle")) $("#limToggle").checked = d.limiterEnabled !== false;
     if ($("#limThresh")) $("#limThresh").value = d.limiterThresholdDb ?? -6;
+    if ($("#limAtk")) $("#limAtk").value = d.limiterAttackMs ?? 1;
     if ($("#limRel")) $("#limRel").value = d.limiterReleaseMs ?? 60;
     if (Array.isArray(d.eqBands) && d.eqBands.length === 6) state.eqBands = [...d.eqBands];
+    if (Array.isArray(d.parametricEq) && d.parametricEq.length > 0) {
+      parametricEq = structuredClone(d.parametricEq);
+    } else {
+      parametricEq = eqBandsToParametric(state.eqBands);
+    }
+    selectedPeqIdx = parametricEq.length ? 0 : -1;
     syncDspLabels();
   }
   state.pages = cfg.pages.map(p => ({
@@ -5562,7 +6298,16 @@ function applyLiveSnapshot(live) {
 
   $$("[data-bus-val]").forEach(el => { el.textContent = state.controllerMode; });
   const loSrcMap = { audience: "AUDIENCE", creator: "CREATOR", microphone: "MICRO", line_in: "LINE-IN" };
+  const loSrcMainMap = { audience: "AUDIENCE", creator: "CREATOR", microphone: "MICRO XLR", line_in: "LINE-IN" };
   $$("[data-lineout-src]").forEach(el => { el.textContent = loSrcMap[state.lineOutSource] || "AUDIENCE"; });
+  $$("[data-lineout-src-main]").forEach(el => {
+    el.textContent = loSrcMainMap[state.lineOutSource] || "AUDIENCE";
+    el.style.color = state.lineOutMuted ? "var(--danger)" : "var(--lcd-accent2)";
+  });
+  $$("[data-lineout-src-mute]").forEach(el => {
+    el.textContent = state.lineOutMuted ? "MUET" : "";
+    el.style.display = state.lineOutMuted ? "" : "none";
+  });
   $$("[data-lineout-badge]").forEach(el => {
     el.textContent = state.lineOutMuted ? "MUET" : "ACTIF";
     el.className = "pill-badge " + (state.lineOutMuted ? "off" : "on");
@@ -5673,6 +6418,10 @@ if (IS_NATIVE) {
     } else if (msg.type === "audioDevices" && Array.isArray(msg.devices)) {
       windowsAudioDevices = msg.devices;
       if (selection && selection.kind === "button") renderInspector();
+    } else if (msg.type === "updateCheckResult") {
+      handleUpdateCheckResult(msg);
+    } else if (msg.type === "updateInstallResult") {
+      handleUpdateInstallResult(msg);
     } else if (msg.type === "browsedFile" && msg.path) {
       if (selection && selection.kind === "button") {
         const act = curPage()?.buttons[selection.idx]?.[selection.gesture];

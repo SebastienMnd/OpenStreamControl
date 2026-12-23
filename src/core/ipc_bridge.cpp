@@ -1,11 +1,13 @@
 #include "osc/ipc_bridge.hpp"
 #include "osc/hercules_xml.hpp"
+#include "osc/updater.hpp"
 #include "osc/version.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <array>
+#include <thread>
 
 namespace osc {
 
@@ -104,6 +106,31 @@ std::string IpcBridge::buildLiveMessage(const EngineLiveSnapshot& snap) const {
     return msg.dump();
 }
 
+void IpcBridge::startAsyncUpdateCheck(bool silentStartup) {
+    auto cb = asyncReply_;
+    if (!cb) return;
+    std::thread([cb = std::move(cb), silentStartup]() {
+        const auto r = Updater::checkLatestRelease(kGitHubRepo, currentAppVersion());
+        json msg{
+            {"type", "updateCheckResult"},
+            {"silentStartup", silentStartup},
+            {"ok", r.ok},
+            {"updateAvailable", r.updateAvailable},
+            {"noReleasePublished", r.noReleasePublished},
+            {"currentVersion", r.currentVersion},
+            {"latestVersion", r.latestVersion},
+            {"releaseUrl", r.releaseUrl},
+            {"downloadUrl", r.downloadUrl},
+            {"assetName", r.assetName},
+            {"assetSize", r.assetSize},
+            {"expectedSha256", r.expectedSha256},
+            {"releaseNotes", r.releaseNotes},
+            {"error", r.error}
+        };
+        cb(msg.dump());
+    }).detach();
+}
+
 std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
     try {
         const json msg = json::parse(jsonMessage);
@@ -193,11 +220,23 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
             dsp.compMakeUpDb       = std::clamp(msg.value("compMakeUpDb", 6.0f), -12.0f, 18.0f);
             dsp.limiterEnabled     = msg.value("limiterEnabled", true);
             dsp.limiterThresholdDb = std::clamp(msg.value("limiterThresholdDb", -6.0f), -24.0f, 0.0f);
+            dsp.limiterAttackMs    = std::clamp(msg.value("limiterAttackMs", 1.0f), 1.0f, 100.0f);
             dsp.limiterReleaseMs   = std::clamp(msg.value("limiterReleaseMs", 60.0f), 10.0f, 300.0f);
             if (msg.contains("eqBands") && msg["eqBands"].is_array()) {
                 const auto& arr = msg["eqBands"];
                 for (size_t i = 0; i < std::min<size_t>(6, arr.size()); ++i) {
-                    if (arr[i].is_number()) dsp.eqBands[i] = std::clamp(arr[i].get<int>(), -12, 12);
+                    if (arr[i].is_number()) dsp.eqBands[i] = std::clamp(arr[i].get<int>(), -15, 15);
+                }
+            }
+            if (msg.contains("parametricEq") && msg["parametricEq"].is_array()) {
+                for (const auto& jb : msg["parametricEq"]) {
+                    if (!jb.is_object() || dsp.parametricEq.size() >= 6) break;
+                    ParametricEqBand b;
+                    b.filterType  = std::clamp(jb.value("filterType", 3), 1, 5);
+                    b.frequencyHz = std::clamp(jb.value("frequencyHz", 1000.0f), 20.0f, 20000.0f);
+                    b.q           = std::clamp(jb.value("q", 1.4f), 0.3f, 10.0f);
+                    b.gainDb      = std::clamp(jb.value("gainDb", 0.0f), -15.0f, 15.0f);
+                    dsp.parametricEq.push_back(b);
                 }
             }
             engine_.applyAndSaveDspSettings(dsp);
@@ -227,10 +266,22 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
                     pr.settings.compMakeUpDb       = std::clamp(d.value("compMakeUpDb", 3.0f), -12.0f, 18.0f);
                     pr.settings.limiterEnabled     = d.value("limiterEnabled", true);
                     pr.settings.limiterThresholdDb = std::clamp(d.value("limiterThresholdDb", -3.0f), -24.0f, 0.0f);
+                    pr.settings.limiterAttackMs    = std::clamp(d.value("limiterAttackMs", 1.0f), 1.0f, 100.0f);
                     pr.settings.limiterReleaseMs   = std::clamp(d.value("limiterReleaseMs", 60.0f), 10.0f, 300.0f);
                     if (d.contains("eqBands") && d["eqBands"].is_array()) {
                         for (size_t i = 0; i < std::min<size_t>(6, d["eqBands"].size()); ++i) {
-                            if (d["eqBands"][i].is_number()) pr.settings.eqBands[i] = std::clamp(d["eqBands"][i].get<int>(), -12, 12);
+                            if (d["eqBands"][i].is_number()) pr.settings.eqBands[i] = std::clamp(d["eqBands"][i].get<int>(), -15, 15);
+                        }
+                    }
+                    if (d.contains("parametricEq") && d["parametricEq"].is_array()) {
+                        for (const auto& jb : d["parametricEq"]) {
+                            if (!jb.is_object() || pr.settings.parametricEq.size() >= 6) break;
+                            ParametricEqBand b;
+                            b.filterType  = std::clamp(jb.value("filterType", 3), 1, 5);
+                            b.frequencyHz = std::clamp(jb.value("frequencyHz", 1000.0f), 20.0f, 20000.0f);
+                            b.q           = std::clamp(jb.value("q", 1.4f), 0.3f, 10.0f);
+                            b.gainDb      = std::clamp(jb.value("gainDb", 0.0f), -15.0f, 15.0f);
+                            pr.settings.parametricEq.push_back(b);
                         }
                     }
                 }
@@ -257,6 +308,52 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
         if (cmd == "browseLaunchFile") {
             const std::string chosen = SystemMonitor::browseExecutableFile();
             return json{{"type", "browsedFile"}, {"path", chosen}}.dump();
+        }
+        if (cmd == "checkForUpdates") {
+            startAsyncUpdateCheck(false);
+            return {};
+        }
+        if (cmd == "installUpdate") {
+            const std::string dlUrl = msg.value("downloadUrl", "");
+            const std::string relUrl = msg.value("releaseUrl", "");
+            const std::string assetName = msg.value("assetName", "OpenStreamControl-Setup.exe");
+            const std::string sha256 = msg.value("expectedSha256", "");
+            auto cb = asyncReply_;
+            const auto updatesDir = engine_.paths().localDataDir / "updates";
+            std::thread([dlUrl, relUrl, assetName, sha256, updatesDir, cb = std::move(cb)]() {
+                if (dlUrl.empty()) {
+                    const bool opened = !relUrl.empty() && Updater::launchInstallerOrUrl(relUrl);
+                    if (cb) {
+                        cb(json{
+                            {"type", "updateInstallResult"},
+                            {"ok", opened},
+                            {"message", opened ? "Page GitHub Releases ouverte dans le navigateur." : "Aucune URL de telechargement disponible."}
+                        }.dump());
+                    }
+                    return;
+                }
+                const auto dest = updatesDir / assetName;
+                std::string err;
+                const bool ok = Updater::downloadAndVerify(dlUrl, dest, sha256, &err);
+                if (!ok) {
+                    if (cb) cb(json{{"type", "updateInstallResult"}, {"ok", false}, {"message", err}}.dump());
+                    return;
+                }
+                const bool launched = Updater::launchInstallerOrUrl(dest.string());
+                if (cb) {
+                    cb(json{
+                        {"type", "updateInstallResult"},
+                        {"ok", launched},
+                        {"message", launched ? "Installeur verifie (SHA-256) et lance !" : "Impossible de lancer l'installeur telecharge."}
+                    }.dump());
+                }
+            }).detach();
+            return {};
+        }
+        if (cmd == "openUrl") {
+            const std::string url = msg.value("url", "");
+            if (url.starts_with("https://")) Updater::launchInstallerOrUrl(url);
+            return {};
         }
         if (cmd == "resetConfig") {
             const auto def = makeDefaultConfig();

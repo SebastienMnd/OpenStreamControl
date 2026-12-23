@@ -122,6 +122,7 @@ add_library(osc_core STATIC
   src/core/hercules_xml.cpp
   src/core/media_control.cpp
   src/core/system_monitor.cpp
+  src/core/updater.cpp
   src/core/engine.cpp
   src/core/ipc_bridge.cpp
 )
@@ -140,7 +141,7 @@ target_link_libraries(osc_core
 
 if (WIN32)
   target_compile_definitions(osc_core PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-  target_link_libraries(osc_core PUBLIC shell32 ole32 uuid user32 gdi32 iphlpapi comdlg32 runtimeobject version)
+  target_link_libraries(osc_core PUBLIC shell32 ole32 uuid user32 gdi32 iphlpapi comdlg32 winhttp bcrypt runtimeobject version)
 endif()
 
 if (MSVC)

@@ -79,6 +79,15 @@ struct GeneralSettings {
     bool operator==(const GeneralSettings&) const = default;
 };
 
+struct ParametricEqBand {
+    int filterType = 3; // 1=LowCut, 2=HighCut, 3=Peak, 4=LowShelf, 5=HighShelf
+    float frequencyHz = 1000.0f;
+    float q = 1.4f;
+    float gainDb = 0.0f;
+
+    bool operator==(const ParametricEqBand&) const = default;
+};
+
 struct AudioDspSettings {
     std::string preset = "radio"; // Active preset ID (e.g. "radio", "flat", "podcast", or custom id)
     std::string presetName = "Voix Radio";
@@ -95,8 +104,10 @@ struct AudioDspSettings {
     float compMakeUpDb = 6.0f;
     bool limiterEnabled = true;
     float limiterThresholdDb = -6.0f;
+    float limiterAttackMs = 1.0f;
     float limiterReleaseMs = 60.0f;
     std::array<int, 6> eqBands{{2, 1, -2, 1, 3, 2}};
+    std::vector<ParametricEqBand> parametricEq; // Up to 6 interactive parametric EQ points
 
     bool operator==(const AudioDspSettings&) const = default;
 };

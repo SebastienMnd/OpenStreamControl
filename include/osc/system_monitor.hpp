@@ -59,6 +59,12 @@ public:
     /// Opens native Windows file picker for .exe, .bat, .cmd, .ps1, .url, .lnk and returns UTF-8 path (empty if cancelled).
     static std::string browseExecutableFile();
 
+    /// Enables or disables Windows user startup (HKCU\Software\Microsoft\Windows\CurrentVersion\Run).
+    static bool setWindowsAutostart(bool enabled, bool startMinimized);
+
+    /// Returns true if OpenStreamControl is currently registered in Windows user startup.
+    static bool isWindowsAutostartEnabled();
+
     /// Sends encoder scroll / hscroll / zoom / timeline input for a given delta (+1 / -1).
     static bool sendEncoderInput(std::string_view mode, int delta);
 

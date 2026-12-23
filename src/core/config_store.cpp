@@ -156,6 +156,15 @@ PageConfig pageFromJson(const json& j) {
 }
 
 json dspToJson(const AudioDspSettings& d) {
+    json pEq = json::array();
+    for (const auto& b : d.parametricEq) {
+        pEq.push_back({
+            {"filterType", b.filterType},
+            {"frequencyHz", b.frequencyHz},
+            {"q", b.q},
+            {"gainDb", b.gainDb}
+        });
+    }
     return json{
         {"preset", d.preset},
         {"presetName", d.presetName},
@@ -172,8 +181,10 @@ json dspToJson(const AudioDspSettings& d) {
         {"compMakeUpDb", d.compMakeUpDb},
         {"limiterEnabled", d.limiterEnabled},
         {"limiterThresholdDb", d.limiterThresholdDb},
+        {"limiterAttackMs", d.limiterAttackMs},
         {"limiterReleaseMs", d.limiterReleaseMs},
-        {"eqBands", d.eqBands}
+        {"eqBands", d.eqBands},
+        {"parametricEq", pEq}
     };
 }
 
@@ -194,11 +205,23 @@ AudioDspSettings dspFromJson(const json& d) {
     out.compMakeUpDb       = std::clamp(d.value("compMakeUpDb", 6.0f), -12.0f, 18.0f);
     out.limiterEnabled     = d.value("limiterEnabled", true);
     out.limiterThresholdDb = std::clamp(d.value("limiterThresholdDb", -6.0f), -24.0f, 0.0f);
+    out.limiterAttackMs    = std::clamp(d.value("limiterAttackMs", 1.0f), 1.0f, 100.0f);
     out.limiterReleaseMs   = std::clamp(d.value("limiterReleaseMs", 60.0f), 10.0f, 300.0f);
     if (d.contains("eqBands") && d["eqBands"].is_array()) {
         const auto& arr = d["eqBands"];
         for (size_t i = 0; i < std::min<size_t>(6, arr.size()); ++i) {
-            if (arr[i].is_number()) out.eqBands[i] = std::clamp(arr[i].get<int>(), -12, 12);
+            if (arr[i].is_number()) out.eqBands[i] = std::clamp(arr[i].get<int>(), -15, 15);
+        }
+    }
+    if (d.contains("parametricEq") && d["parametricEq"].is_array()) {
+        for (const auto& jb : d["parametricEq"]) {
+            if (!jb.is_object() || out.parametricEq.size() >= 6) break;
+            ParametricEqBand b;
+            b.filterType  = std::clamp(jb.value("filterType", 3), 1, 5);
+            b.frequencyHz = std::clamp(jb.value("frequencyHz", 1000.0f), 20.0f, 20000.0f);
+            b.q           = std::clamp(jb.value("q", 1.4f), 0.3f, 10.0f);
+            b.gainDb      = std::clamp(jb.value("gainDb", 0.0f), -15.0f, 15.0f);
+            out.parametricEq.push_back(b);
         }
     }
     return out;

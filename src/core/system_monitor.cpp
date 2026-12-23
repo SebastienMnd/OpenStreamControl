@@ -497,6 +497,56 @@ std::string SystemMonitor::browseExecutableFile() {
     return {};
 }
 
+bool SystemMonitor::setWindowsAutostart(bool enabled, bool startMinimized) {
+#ifdef _WIN32
+    constexpr wchar_t kRunSubKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    constexpr wchar_t kValueName[] = L"OpenStreamControl";
+
+    HKEY hKey = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kRunSubKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &hKey, nullptr) != ERROR_SUCCESS) {
+        return false;
+    }
+
+    bool ok = false;
+    if (!enabled) {
+        const LSTATUS st = RegDeleteValueW(hKey, kValueName);
+        ok = (st == ERROR_SUCCESS || st == ERROR_FILE_NOT_FOUND);
+    } else {
+        wchar_t exePath[MAX_PATH * 2]{};
+        const DWORD len = GetModuleFileNameW(nullptr, exePath, static_cast<DWORD>(std::size(exePath)));
+        if (len > 0) {
+            std::wstring cmd = L"\"" + std::wstring(exePath, len) + L"\"";
+            if (startMinimized) cmd += L" --minimized";
+            const DWORD bytes = static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t));
+            ok = (RegSetValueExW(hKey, kValueName, 0, REG_SZ,
+                                 reinterpret_cast<const BYTE*>(cmd.c_str()), bytes) == ERROR_SUCCESS);
+        }
+    }
+    RegCloseKey(hKey);
+    return ok;
+#else
+    (void)enabled; (void)startMinimized;
+    return false;
+#endif
+}
+
+bool SystemMonitor::isWindowsAutostartEnabled() {
+#ifdef _WIN32
+    constexpr wchar_t kRunSubKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    constexpr wchar_t kValueName[] = L"OpenStreamControl";
+    HKEY hKey = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRunSubKey, 0, KEY_QUERY_VALUE, &hKey) != ERROR_SUCCESS) {
+        return false;
+    }
+    DWORD type = 0;
+    const LSTATUS st = RegQueryValueExW(hKey, kValueName, nullptr, &type, nullptr, nullptr);
+    RegCloseKey(hKey);
+    return (st == ERROR_SUCCESS && type == REG_SZ);
+#else
+    return false;
+#endif
+}
+
 bool SystemMonitor::sendEncoderInput(std::string_view mode, int delta) {
 #ifdef _WIN32
     if (delta == 0) return false;

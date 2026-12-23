@@ -511,6 +511,22 @@ bool TileCompositor::renderPage(const PageConfig& page,
                     ctx.fill_utf8_text(BLPoint(px, y + h * 0.52), fSub, srcLbl.c_str(), srcLbl.size());
                 }
             }
+        } else if (t.type == "disp_lineout_src") {
+            if (impl_->fontLoaded) {
+                ctx.set_fill_style(BLRgba32(theme.textMuted));
+                ctx.fill_utf8_text(BLPoint(px, py), fLabel, "SRC LINE-OUT");
+                std::string srcLbl = toUpperAscii(live.lineOutSource);
+                if (srcLbl == "LINE_IN") srcLbl = "LINE-IN";
+                else if (srcLbl == "MICROPHONE") srcLbl = "MICRO XLR";
+                else if (srcLbl.empty()) srcLbl = "AUDIENCE";
+                const BLFont& fSrc = (t.width == 1 && srcLbl.size() > 7) ? fSub : fVal;
+                ctx.set_fill_style(BLRgba32(live.lineOutMuted ? theme.danger : theme.accent2));
+                ctx.fill_utf8_text(BLPoint(px, y + h * 0.62), fSrc, srcLbl.c_str(), srcLbl.size());
+                if (live.lineOutMuted) {
+                    ctx.set_fill_style(BLRgba32(theme.danger));
+                    ctx.fill_utf8_text(BLPoint(px, y + h - 10.0), fSub, "MUET");
+                }
+            }
         } else if (t.type == "disp_brightness") {
             const int pct = std::clamp(live.lcdBrightness, 0, 100);
             const double norm = static_cast<double>(pct) / 100.0;

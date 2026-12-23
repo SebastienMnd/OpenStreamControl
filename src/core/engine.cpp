@@ -197,6 +197,10 @@ bool OpenStreamEngine::updateConfig(const AppConfig& newConfig, bool persistToDi
     // Apply hardware routing immediately (respecting Line-Out mute)
     device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask,
                               muted ? 0u : lineOutSourceToSwitchBit(snapToSave.general.lineOutSource));
+    // Sync Windows user startup Registry entry (HKCU\...\Run)
+    if (persistToDisk) {
+        (void)SystemMonitor::setWindowsAutostart(snapToSave.general.startWithOs, snapToSave.general.startMinimized);
+    }
     uiPushRequested_.store(true);
     if (persistToDisk) {
         return ConfigStore::save(paths_.configFile, snapToSave);
@@ -463,15 +467,33 @@ hsm::MicDspProfile OpenStreamEngine::dspSettingsToProfile(const AudioDspSettings
         prof.limiter.thresholdDb = 0.0f;
     } else {
         prof.limiter.thresholdDb = std::clamp(d.limiterThresholdDb, -24.0f, 0.0f);
+        prof.limiter.attackMs    = std::clamp(d.limiterAttackMs, 1.0f, 100.0f);
         prof.limiter.releaseMs   = std::clamp(d.limiterReleaseMs, 10.0f, 300.0f);
     }
-    static constexpr std::array<float, 6> kEqFreqs = {63.0f, 160.0f, 400.0f, 1000.0f, 3200.0f, 10000.0f};
-    for (size_t i = 0; i < 6; ++i) {
-        prof.eqBands[i].frequencyHz = kEqFreqs[i];
-        prof.eqBands[i].type = (i == 0) ? hsm::EqFilterType::LowShelf
-                             : (i == 5) ? hsm::EqFilterType::HighShelf
-                                        : hsm::EqFilterType::Peak;
-        prof.eqBands[i].gainDb = static_cast<float>(std::clamp(d.eqBands[i], -12, 12));
+    if (!d.parametricEq.empty()) {
+        for (size_t i = 0; i < 6; ++i) {
+            if (i < d.parametricEq.size()) {
+                const auto& b = d.parametricEq[i];
+                prof.eqBands[i].type = static_cast<hsm::EqFilterType>(std::clamp(b.filterType, 1, 5));
+                prof.eqBands[i].frequencyHz = std::clamp(b.frequencyHz, 20.0f, 20000.0f);
+                prof.eqBands[i].q           = std::clamp(b.q, 0.3f, 10.0f);
+                prof.eqBands[i].gainDb      = std::clamp(b.gainDb, -15.0f, 15.0f);
+            } else {
+                prof.eqBands[i].type        = hsm::EqFilterType::Peak;
+                prof.eqBands[i].frequencyHz = 1000.0f;
+                prof.eqBands[i].q           = 1.4f;
+                prof.eqBands[i].gainDb      = 0.0f;
+            }
+        }
+    } else {
+        static constexpr std::array<float, 6> kEqFreqs = {63.0f, 160.0f, 400.0f, 1000.0f, 3200.0f, 10000.0f};
+        for (size_t i = 0; i < 6; ++i) {
+            prof.eqBands[i].frequencyHz = kEqFreqs[i];
+            prof.eqBands[i].type = (i == 0) ? hsm::EqFilterType::LowShelf
+                                 : (i == 5) ? hsm::EqFilterType::HighShelf
+                                            : hsm::EqFilterType::Peak;
+            prof.eqBands[i].gainDb = static_cast<float>(std::clamp(d.eqBands[i], -15, 15));
+        }
     }
     return prof;
 }
