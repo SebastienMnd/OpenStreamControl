@@ -15,9 +15,20 @@ namespace {
 
 using json = nlohmann::json;
 
-json metersToJson(const std::vector<AudioSourceMeter>& meters) {
+json metersToJson(const std::vector<AudioSourceMeter>& meters,
+                  std::unordered_set<std::string>* sentIconIds = nullptr,
+                  bool forceIncludeIcons = false) {
     json arr = json::array();
     for (const auto& m : meters) {
+        std::string iconOut;
+        if (!m.iconDataUrl.empty()) {
+            if (forceIncludeIcons || !sentIconIds) {
+                iconOut = m.iconDataUrl;
+                if (sentIconIds) sentIconIds->insert(m.id);
+            } else if (sentIconIds->insert(m.id).second) {
+                iconOut = m.iconDataUrl; // First time this app is seen -> send icon once!
+            }
+        }
         arr.push_back({
             {"id", m.id},
             {"displayName", m.displayName},
@@ -28,13 +39,15 @@ json metersToJson(const std::vector<AudioSourceMeter>& meters) {
             {"muted", m.muted},
             {"processId", m.processId},
             {"routedChannel", m.routedChannel},
-            {"iconDataUrl", m.iconDataUrl}
+            {"iconDataUrl", iconOut}
         });
     }
     return arr;
 }
 
-json snapshotToJson(const EngineLiveSnapshot& snap) {
+json snapshotToJson(const EngineLiveSnapshot& snap,
+                    std::unordered_set<std::string>* sentIconIds = nullptr,
+                    bool forceIncludeIcons = false) {
     return json{
         {"hardwareConnected", snap.hardwareConnected},
         {"isCreatorMode", snap.isCreatorMode},
@@ -52,7 +65,7 @@ json snapshotToJson(const EngineLiveSnapshot& snap) {
         {"audienceVolumes", snap.audienceVolumes},
         {"audienceMutes", snap.audienceMutes},
         {"hardwareMeters", metersToJson(snap.hardwareMeters)},
-        {"appSessions", metersToJson(snap.appSessions)},
+        {"appSessions", metersToJson(snap.appSessions, sentIconIds, forceIncludeIcons)},
         {"micBands", snap.micBands},
         {"telemetry", {
             {"cpuPercent", snap.telemetry.cpuPercent},
@@ -88,20 +101,23 @@ json snapshotToJson(const EngineLiveSnapshot& snap) {
 std::string IpcBridge::buildInitMessage() const {
     const auto cfg = engine_.configCopy();
     const auto snap = engine_.snapshot();
+    std::lock_guard lk(iconCacheMtx_);
+    sentIconIds_.clear();
     json msg{
         {"type", "init"},
         {"version", std::string(kAppVersionString)},
         {"configPath", engine_.paths().configFile.string()},
         {"config", json::parse(ConfigStore::toJsonString(cfg))},
-        {"live", snapshotToJson(snap)}
+        {"live", snapshotToJson(snap, &sentIconIds_, true)}
     };
     return msg.dump();
 }
 
 std::string IpcBridge::buildLiveMessage(const EngineLiveSnapshot& snap) const {
+    std::lock_guard lk(iconCacheMtx_);
     json msg{
         {"type", "live"},
-        {"live", snapshotToJson(snap)}
+        {"live", snapshotToJson(snap, &sentIconIds_, false)}
     };
     return msg.dump();
 }

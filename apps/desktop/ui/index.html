@@ -5917,6 +5917,7 @@ const liveCreatorVol = {};
 const liveCreatorMute = {};
 const liveAudienceVol = {};
 const liveAudienceMute = {};
+const appIconCache = {};
 let liveTelemetry = { cpuPercent: 0, ramPercent: 0, ramUsedGb: 0, ramTotalGb: 0, gpuPercent: 0, gpuTempC: 0, gpuAvailable: false, netDownKBps: 0, netUpKBps: 0, timeStr: "00:00", timeSecStr: "00:00:00", dateStr: "--" };
 let liveTimer = { running: false, elapsedMs: 0 };
 let liveMicPreset = { id: "radio", name: "Voix Radio", gate: true, comp: true, lim: true };
@@ -6159,11 +6160,12 @@ function applyLiveSnapshot(live) {
     const nextRouting = {};
     live.appSessions.forEach(s => {
       const cleanName = s.displayName || stripExe(s.id);
+      if (s.iconDataUrl) appIconCache[s.id] = s.iconDataUrl;
       nextApps.push({
         id: s.id,
         name: cleanName,
         pid: s.processId || 0,
-        icon: s.iconDataUrl || "",
+        icon: appIconCache[s.id] || "",
         bg: colorForAppName(cleanName),
         glyph: (cleanName[0] || "A").toUpperCase()
       });

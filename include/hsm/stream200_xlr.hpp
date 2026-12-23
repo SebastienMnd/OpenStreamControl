@@ -60,6 +60,8 @@ private:
     DeviceHandshakeInfo info_{};
     std::atomic<uint8_t> seqCounter_{0};
     mutable std::mutex ioMutex_;
+    std::vector<uint8_t> txScratch_;
+    std::vector<uint8_t> rxScratch_;
 };
 
 } // namespace osc::hsm

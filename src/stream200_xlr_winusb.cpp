@@ -295,15 +295,14 @@ bool Stream200XlrWinUsb::pollRawInput(std::vector<uint8_t>& outPayload, std::str
     req.cmdId     = static_cast<uint8_t>(Hsm02Cmd::GetDeviceInput);
     req.uniqueId  = nextUniqueId();
 
-    std::vector<uint8_t> rx;
     const auto txSpan = std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(&req), sizeof(req));
-    if (!transact(txSpan, rx, outError)) return false;
+    if (!transact(txSpan, rxScratch_, outError)) return false;
 
-    if (rx.size() < sizeof(Hsm02PacketHeader)) {
-        outError = std::format("Reponse cmdId=0x01 trop courte ({} octets).", rx.size());
+    if (rxScratch_.size() < sizeof(Hsm02PacketHeader)) {
+        outError = std::format("Reponse cmdId=0x01 trop courte ({} octets).", rxScratch_.size());
         return false;
     }
-    outPayload.assign(rx.begin() + static_cast<std::ptrdiff_t>(sizeof(Hsm02PacketHeader)), rx.end());
+    outPayload.assign(rxScratch_.begin() + static_cast<std::ptrdiff_t>(sizeof(Hsm02PacketHeader)), rxScratch_.end());
     return true;
 }
 
@@ -452,8 +451,7 @@ bool Stream200XlrWinUsb::writeFrameRgb565(std::span<const uint8_t> rgb565Frame, 
     // HSM02_WriteNewFrame uses ONE single uniqueId across all chunks of a frame
     const uint8_t frameUid = nextUniqueId();
 
-    std::vector<uint8_t> txBuf;
-    std::vector<uint8_t> rx;
+    txScratch_.reserve(sizeof(Hsm02ScreenHeader) + maxChunk);
 
     uint32_t offset = 0;
     while (offset < kLcdFrameBytesRgb565) {
@@ -470,11 +468,11 @@ bool Stream200XlrWinUsb::writeFrameRgb565(std::span<const uint8_t> rgb565Frame, 
         hdr.remainingBytes   = remaining - chunkLen;
         hdr.chunkLen         = chunkLen;
 
-        txBuf.resize(sizeof(Hsm02ScreenHeader) + chunkLen);
-        std::memcpy(txBuf.data(), &hdr, sizeof(Hsm02ScreenHeader));
-        std::memcpy(txBuf.data() + sizeof(Hsm02ScreenHeader), rgb565Frame.data() + offset, chunkLen);
+        txScratch_.resize(sizeof(Hsm02ScreenHeader) + chunkLen);
+        std::memcpy(txScratch_.data(), &hdr, sizeof(Hsm02ScreenHeader));
+        std::memcpy(txScratch_.data() + sizeof(Hsm02ScreenHeader), rgb565Frame.data() + offset, chunkLen);
 
-        if (!transact(txBuf, rx, outError)) {
+        if (!transact(txScratch_, rxScratch_, outError)) {
             return false;
         }
         offset += chunkLen;

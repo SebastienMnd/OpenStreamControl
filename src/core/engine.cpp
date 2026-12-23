@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <format>
 #include <iostream>
 #include <thread>
@@ -1185,9 +1186,11 @@ void OpenStreamEngine::renderLoop(std::stop_token stoken) {
         const auto sinceLcdMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastLcdPostTime).count();
         if (readyForLcd && sinceLcdMs >= 80) {
             if (compositor_.renderPage(pageSnap, themeSnap, live, activePageSnap, totalPagesSnap, frame, brightSnap)) {
-                if (frame != lastSubmittedFrame) {
+                const bool dirty = (frame.size() != lastSubmittedFrame.size()) ||
+                                   (std::memcmp(frame.data(), lastSubmittedFrame.data(), frame.size()) != 0);
+                if (dirty) {
                     device_.postFrameRgb565(frame);
-                    lastSubmittedFrame = frame;
+                    lastSubmittedFrame.swap(frame); // zero-copy pointer swap!
                     lastLcdPostTime = now;
                 }
             }

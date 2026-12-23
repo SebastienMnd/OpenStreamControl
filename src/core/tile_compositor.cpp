@@ -855,22 +855,27 @@ bool TileCompositor::renderPage(const PageConfig& page,
         return true;
     }
     const auto* base = static_cast<const uint8_t*>(imgData.pixel_data);
-    uint8_t* dst = outRgb565.data();
+    auto* dst16 = reinterpret_cast<uint16_t*>(outRgb565.data());
 
-    for (int row = 0; row < kH; ++row) {
-        const uint8_t* srcRow = base + static_cast<size_t>(row) * static_cast<size_t>(imgData.stride);
-        for (int col = 0; col < kW; ++col) {
-            uint8_t b = srcRow[col * 4 + 0];
-            uint8_t g = srcRow[col * 4 + 1];
-            uint8_t r = srcRow[col * 4 + 2];
-            if (bright < 100) {
-                r = static_cast<uint8_t>((static_cast<int>(r) * bright) / 100);
-                g = static_cast<uint8_t>((static_cast<int>(g) * bright) / 100);
-                b = static_cast<uint8_t>((static_cast<int>(b) * bright) / 100);
+    if (bright >= 100) {
+        for (int row = 0; row < kH; ++row) {
+            const uint8_t* srcRow = base + static_cast<size_t>(row) * static_cast<size_t>(imgData.stride);
+            for (int col = 0; col < kW; ++col) {
+                const uint8_t b = srcRow[col * 4 + 0];
+                const uint8_t g = srcRow[col * 4 + 1];
+                const uint8_t r = srcRow[col * 4 + 2];
+                *dst16++ = packRgb565(r, g, b);
             }
-            const uint16_t px565 = packRgb565(r, g, b);
-            *dst++ = static_cast<uint8_t>(px565 & 0xFFu);
-            *dst++ = static_cast<uint8_t>((px565 >> 8) & 0xFFu);
+        }
+    } else {
+        for (int row = 0; row < kH; ++row) {
+            const uint8_t* srcRow = base + static_cast<size_t>(row) * static_cast<size_t>(imgData.stride);
+            for (int col = 0; col < kW; ++col) {
+                const uint8_t b = static_cast<uint8_t>((static_cast<int>(srcRow[col * 4 + 0]) * bright) / 100);
+                const uint8_t g = static_cast<uint8_t>((static_cast<int>(srcRow[col * 4 + 1]) * bright) / 100);
+                const uint8_t r = static_cast<uint8_t>((static_cast<int>(srcRow[col * 4 + 2]) * bright) / 100);
+                *dst16++ = packRgb565(r, g, b);
+            }
         }
     }
 

@@ -480,6 +480,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR lpCmdLine, int nCmdSho
     // Start real-time Stream 200 XLR + WASAPI + Blend2D engine
     std::string engErr;
     app.engine.setStateCallback([&app](const osc::EngineLiveSnapshot& snap) {
+        if (!app.hwnd || !IsWindowVisible(app.hwnd)) return; // Skip JSON serialization completely when minimized in Tray!
         app.enqueueLiveToUi(app.ipc.buildLiveMessage(snap));
     });
     (void)app.engine.start(&engErr);

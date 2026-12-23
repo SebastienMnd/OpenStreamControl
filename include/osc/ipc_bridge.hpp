@@ -3,8 +3,10 @@
 #include "osc/engine.hpp"
 
 #include <functional>
+#include <mutex>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 
 namespace osc {
 
@@ -24,7 +26,7 @@ public:
     /// Builds the full initial state payload ("type": "init") containing AppConfig, version, paths and live snapshot.
     std::string buildInitMessage() const;
 
-    /// Builds a compact live telemetry payload ("type": "live") pushed at ~10-20 Hz.
+    /// Builds a compact live telemetry payload ("type": "live") pushed at ~8 Hz (omits already-sent base64 app icons).
     std::string buildLiveMessage(const EngineLiveSnapshot& snap) const;
 
     /// Handles an incoming JSON command from the UI. Returns an optional immediate JSON response to post back.
@@ -33,6 +35,8 @@ public:
 private:
     OpenStreamEngine& engine_;
     AsyncReplyCallback asyncReply_;
+    mutable std::mutex iconCacheMtx_;
+    mutable std::unordered_set<std::string> sentIconIds_;
 };
 
 } // namespace osc
