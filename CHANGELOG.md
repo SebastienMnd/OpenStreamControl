@@ -4,22 +4,28 @@ Toutes les évolutions notables de **OpenStreamControl** (dédié au **Hercules 
 
 ---
 
-## [v0.5.0] — Multiplateforme, Correctifs Audio DSP & Documentation complète
+## [v0.5.1] — Correctifs Casque Creator/Audience, Notes de version & Nettoyage
 
 ### Correctifs majeurs (Hercules Stream 200 XLR)
 - **Commutation casque Creator / Audience** : identification et intégration du bit matériel exact (`Hsm02MixerSwitch::HeadphonesCreator = 0x04`, bit 2) qui bascule physiquement la sortie casque entre le bus **Creator** (`canaux 0..7`) et le bus **Audience** (`canaux 8..15`) au démarrage et à chaque appui sur le bouton physique.
 - **Lecture de l'état physique Creator / Audience** : correction du décodage de l'octet `raw[85]` en masquant strictement le bit 0 (`(raw[85] & 0x01u) != 0`), évitant le blocage en mode Creator lorsque le bit 1 (`0x02`) est actif.
 - **Routage Line-Out** : séparation stricte du masque `RoutingMask` (`0x78`) sans altération des autres bits de contrôle.
 
+### Nouveautés & Documentation
+- **Notes de version intégrées** dans l'onglet **Paramètres → À propos** de l'application.
+- **Guide développeur SDK** complet (`sdk/GUIDE_DEVELOPPEUR_SDK.md`) avec exemple de plugin C++20 pas-à-pas.
+- **README illustré & nettoyage du dépôt** : ajout de 3 schémas SVG (`docs/images/`) et suppression des scripts de diagnostic temporaires.
+
+---
+
+## [v0.5.0] — Portage Multiplateforme & CI/CD 3 OS
+
 ### Nouveautés
 - **Portage multiplateforme** :
   - Transport USB `libusb-1.0` (`src/stream200_xlr_libusb.cpp`) + règles udev Linux (`packaging/linux/99-hercules-stream200xlr.rules`).
   - Backends audio POSIX (`PipeWire` / `PulseAudio` sur Linux, `CoreAudio` sur macOS) et `PluginManager` POSIX (`fork`/`execvp`/`pipe`).
   - Shells natifs **Linux GTK3 + WebKit2GTK** (`apps/desktop/main_linux.cpp`) et **macOS Cocoa + WKWebView** (`apps/desktop/main_macos.mm`).
-- **Packaging & CI/CD 3 OS** : installeur Windows Inno Setup 6 (`OpenStreamControl-Setup-0.5.0.exe`), AppImage Linux, DMG macOS et workflow GitHub Actions (`.github/workflows/ci-release.yml`).
-- **Notes de version intégrées** dans l'onglet **Paramètres → À propos** de l'application.
-- **Guide développeur SDK** complet (`sdk/GUIDE_DEVELOPPEUR_SDK.md`) avec exemple de plugin C++20 pas-à-pas.
-- **Nettoyage du dépôt** : suppression des scripts de diagnostic temporaires et ajout des schémas visuels dans `README.md`.
+- **Packaging & CI/CD 3 OS** : installeur Windows Inno Setup 6, AppImage Linux, DMG macOS et workflow GitHub Actions (`.github/workflows/ci-release.yml`).
 
 ---
 

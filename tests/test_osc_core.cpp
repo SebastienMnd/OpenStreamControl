@@ -33,7 +33,7 @@ void check(bool cond, const char* expr, int line) {
 void testSemVer() {
     auto vDev = osc::parseSemVer("v0.2.0-dev");
     auto vRel = osc::parseSemVer("0.2.0");
-    auto vNext = osc::parseSemVer("0.5.0");
+    auto vNext = osc::parseSemVer(osc::kAppVersionString);
     auto vMajor = osc::parseSemVer("1.0.0+build.42");
 
     CHECK(vDev.has_value());

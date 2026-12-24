@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(OpenStreamControl
-  VERSION 0.5.0
-  DESCRIPTION "OpenStream Control — Phase 5 (Cross-Platform Windows / Linux / macOS + JSON-RPC 2.0 Plugins)"
+  VERSION 0.5.1
+  DESCRIPTION "OpenStream Control — Cross-Platform Windows / Linux / macOS + JSON-RPC 2.0 Plugins"
   LANGUAGES CXX
 )
 
