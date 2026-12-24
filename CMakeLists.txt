@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(OpenStreamControl
-  VERSION 0.4.0
-  DESCRIPTION "OpenStream Control — Phase 4 (Desktop App + JSON-RPC 2.0 Plugin Ecosystem)"
+  VERSION 0.5.0
+  DESCRIPTION "OpenStream Control — Phase 5 (Cross-Platform Windows / Linux / macOS + JSON-RPC 2.0 Plugins)"
   LANGUAGES CXX
 )
 
@@ -52,10 +52,16 @@ if (WIN32)
 endif()
 
 # ---------------------------------------------------------------------------
-# Library: libhsm_usb (Pure Native USB HAL — zero Hercules SDK dependency)
+# Library: libhsm_usb (Pure Native USB HAL — WinUSB on Windows, libusb-1.0 on Linux/macOS)
 # ---------------------------------------------------------------------------
+if (WIN32)
+  set(HSM_USB_BACKEND_SRC src/stream200_xlr_winusb.cpp)
+else()
+  set(HSM_USB_BACKEND_SRC src/stream200_xlr_libusb.cpp)
+endif()
+
 add_library(hsm_usb STATIC
-  src/stream200_xlr_winusb.cpp
+  ${HSM_USB_BACKEND_SRC}
   src/gesture_detector.cpp
   src/mic_dsp.cpp
   src/device_service.cpp
@@ -70,7 +76,9 @@ if (WIN32)
   target_compile_definitions(hsm_usb PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
   target_link_libraries(hsm_usb PUBLIC winusb setupapi)
 else()
-  message(FATAL_ERROR "Phase 1 v0.1 cible Windows (WinUSB). Le backend libusb-1.0 Linux/macOS sera ajoute en Phase 2+.")
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
+  target_link_libraries(hsm_usb PUBLIC PkgConfig::LIBUSB pthread)
 endif()
 
 if (MSVC)
@@ -112,13 +120,19 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
-# Library: osc_core (Phase 2 — AppPaths, SemVer, ConfigStore, Tiles & Audio)
+# Library: osc_core (Cross-platform Core — AppPaths, ConfigStore, Tiles, Audio & Plugins)
 # ---------------------------------------------------------------------------
+if (WIN32)
+  set(OSC_AUDIO_BACKEND_SRC src/core/wasapi_audio.cpp)
+else()
+  set(OSC_AUDIO_BACKEND_SRC src/core/posix_audio.cpp)
+endif()
+
 add_library(osc_core STATIC
   src/core/app_paths.cpp
   src/core/config_store.cpp
   src/core/tile_compositor.cpp
-  src/core/wasapi_audio.cpp
+  ${OSC_AUDIO_BACKEND_SRC}
   src/core/hercules_xml.cpp
   src/core/media_control.cpp
   src/core/system_monitor.cpp
@@ -225,6 +239,46 @@ if (WIN32)
     osc-plugin-discord
     osc-plugin-twitch
     osc-plugin-spotify
+  )
+elseif (APPLE)
+  enable_language(OBJCXX)
+  add_executable(OpenStreamControl
+    apps/desktop/main_macos.mm
+  )
+  target_link_libraries(OpenStreamControl PRIVATE
+    osc_core
+    "-framework Cocoa"
+    "-framework WebKit"
+  )
+  add_custom_command(TARGET OpenStreamControl POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:OpenStreamControl>/ui
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      ${CMAKE_CURRENT_SOURCE_DIR}/apps/desktop/ui/index.html
+      $<TARGET_FILE_DIR:OpenStreamControl>/ui/index.html
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      ${CMAKE_CURRENT_SOURCE_DIR}/store
+      $<TARGET_FILE_DIR:OpenStreamControl>/store
+  )
+elseif (UNIX)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
+  pkg_check_modules(WEBKIT2 REQUIRED IMPORTED_TARGET webkit2gtk-4.1)
+  add_executable(OpenStreamControl
+    apps/desktop/main_linux.cpp
+  )
+  target_link_libraries(OpenStreamControl PRIVATE
+    osc_core
+    PkgConfig::GTK3
+    PkgConfig::WEBKIT2
+  )
+  add_custom_command(TARGET OpenStreamControl POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:OpenStreamControl>/ui
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      ${CMAKE_CURRENT_SOURCE_DIR}/apps/desktop/ui/index.html
+      $<TARGET_FILE_DIR:OpenStreamControl>/ui/index.html
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      ${CMAKE_CURRENT_SOURCE_DIR}/store
+      $<TARGET_FILE_DIR:OpenStreamControl>/store
   )
 endif()
 
