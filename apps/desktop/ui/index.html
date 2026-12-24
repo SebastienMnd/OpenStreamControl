@@ -2725,7 +2725,7 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
           </div>
           <div style="font-size:16px;font-weight:700">OpenStreamControl</div>
-          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v0.5.1</strong> · C++20 USB Natif Pur</div>
+          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v1.0.0</strong> · C++20 USB Natif Pur</div>
           <div style="display:flex;gap:8px;margin-top:6px">
             <button class="btn-primary" id="checkUpdateBtn">Vérifier les mises à jour</button>
           </div>
@@ -2736,35 +2736,22 @@
         <div class="s-card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
             <label style="font-size:12.5px;font-weight:600;color:var(--text)">Notes de version</label>
-            <span style="font-size:11px;color:var(--text-muted)">Historique des évolutions</span>
+            <span style="font-size:11px;color:var(--text-muted)">Cœur du logiciel (les plugins ont leur propre version)</span>
           </div>
           <div class="changelog-list">
             <details class="changelog-item" open>
               <summary>
                 <span class="changelog-head">
-                  <span class="changelog-badge latest">v0.5.1</span>
-                  <span>Correctifs Casque Creator/Audience &amp; Notes de version</span>
+                  <span class="changelog-badge latest">v1.0.0</span>
+                  <span>Version Stable Complète — Stream 200 XLR</span>
                 </span>
                 <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
               </summary>
               <ul class="changelog-body">
-                <li><strong>Casque Creator / Audience</strong> : commutation matérielle exacte du bus casque (bit 2 = <code>0x04</code>) et lecture fiable de l'état physique (bit 0 de <code>raw[85]</code>).</li>
-                <li><strong>Routing Line-Out</strong> : séparation stricte du masque <code>0x78</code> sans interférence sur les autres bus.</li>
-                <li><strong>Notes de version</strong> : ajout de l'historique intégré dans <em>Paramètres → À propos</em> et documentation GitHub illustrée.</li>
-              </ul>
-            </details>
-
-            <details class="changelog-item">
-              <summary>
-                <span class="changelog-head">
-                  <span class="changelog-badge">v0.5.0</span>
-                  <span>Portage Multiplateforme &amp; CI/CD 3 OS</span>
-                </span>
-                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-              </summary>
-              <ul class="changelog-body">
-                <li><strong>Portage multiplateforme</strong> : transport libusb-1.0, audio PipeWire/PulseAudio &amp; CoreAudio, shells Linux GTK3 et macOS Cocoa.</li>
-                <li><strong>Packaging &amp; CI/CD</strong> : installeur Windows Inno Setup, AppImage Linux, DMG macOS et pipeline GitHub Actions 3 OS.</li>
+                <li><strong>Logiciel complet &amp; stable</strong> : contrôle 100 % USB natif pur du Hercules Stream 200 XLR (Windows, Linux, macOS).</li>
+                <li><strong>Audio Double Bus &amp; Casque</strong> : mixeurs Creator/Audience indépendants, commutation casque matérielle exacte (bit 2 = <code>0x04</code>), routage Line-Out 4 sources et Rack DSP XLR complet.</li>
+                <li><strong>Écosystème ouvert</strong> : moteur JSON-RPC 2.0 (Lazy-Start 0 Mo RAM), SDK C++20 header-only et Boutique GitHub intégrée (les plugins évoluent désormais de manière indépendante).</li>
+                <li><strong>Interface &amp; Ergonomie</strong> : notes de version intégrées, multi-pages LCD 4×3, multigestes boutons, télémétrie système et mises à jour HTTPS.</li>
               </ul>
             </details>
 

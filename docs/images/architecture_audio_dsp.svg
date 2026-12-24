@@ -111,6 +111,6 @@
 
   <!-- Footer -->
   <line x1="36" y1="552" x2="1164" y2="552" stroke="#1f2538"/>
-  <text x="36" y="576" class="t" font-size="12" fill="#64748b">OpenStreamControl v0.5.0 · C++20</text>
+  <text x="36" y="576" class="t" font-size="12" fill="#64748b">OpenStreamControl v1.0.0 · C++20</text>
   <text x="1164" y="576" class="t" font-size="12" fill="#64748b" text-anchor="end">Exclusivement conçu pour Hercules Stream 200 XLR (VID 0x06F8 · PID 0xE054)</text>
 </svg>

@@ -34,7 +34,7 @@ void testSemVer() {
     auto vDev = osc::parseSemVer("v0.2.0-dev");
     auto vRel = osc::parseSemVer("0.2.0");
     auto vNext = osc::parseSemVer(osc::kAppVersionString);
-    auto vMajor = osc::parseSemVer("1.0.0+build.42");
+    auto vMajor = osc::parseSemVer("2.0.0+build.42");
 
     CHECK(vDev.has_value());
     CHECK(vRel.has_value());
