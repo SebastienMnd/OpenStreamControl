@@ -1,0 +1,5 @@
+# OpenStream Control — Hercules Stream 200 XLR (VID 06F8, PID E054 & DFU E055)
+# Copy to /etc/udev/rules.d/99-hercules-stream200xlr.rules and run:
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="usb", ATTR{idVendor}=="06f8", ATTR{idProduct}=="e054", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="06f8", ATTR{idProduct}=="e055", MODE="0666", TAG+="uaccess"

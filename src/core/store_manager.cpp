@@ -164,8 +164,14 @@ bool StoreManager::installPluginArchive(std::string_view downloadUrl,
     }
     return true;
 #else
-    if (errorOut) *errorOut = "Extraction ZIP non supportee sur cet OS";
-    return false;
+    std::string cmd = "unzip -qo \"" + zipPath.string() + "\" -d \"" + targetDir.string() + "\"";
+    const int rc = std::system(cmd.c_str());
+    std::filesystem::remove(zipPath, ec);
+    if (rc != 0) {
+        if (errorOut) *errorOut = "Erreur lors de l'extraction ZIP (unzip requis)";
+        return false;
+    }
+    return true;
 #endif
 }
 

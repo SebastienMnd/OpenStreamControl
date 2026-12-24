@@ -2782,6 +2782,16 @@ const ICO = {
 };
 
 /* ======================== STRICT TARGET LISTS ======================== */
+/* ======================== CROSS-PLATFORM WEBVIEW BRIDGE (Win/Linux/macOS) ======================== */
+if (!(window.chrome && window.chrome.webview) && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.osc) {
+  const _oscListeners = [];
+  window.__oscOnHostMessage = (data) => _oscListeners.forEach(fn => fn({ data }));
+  window.chrome = window.chrome || {};
+  window.chrome.webview = {
+    postMessage: (obj) => window.webkit.messageHandlers.osc.postMessage(typeof obj === "string" ? obj : JSON.stringify(obj)),
+    addEventListener: (ev, fn) => { if (ev === "message") _oscListeners.push(fn); }
+  };
+}
 const IS_NATIVE = !!(window.chrome && window.chrome.webview);
 const VIRTUAL_CHANNELS = ["Game", "Chat", "Music", "System", "Aux"];
 const HARDWARE_INPUTS  = ["Microphone", "Line-In", "Optique"];

@@ -5,6 +5,14 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#else
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#ifdef __linux__
+#include <sys/prctl.h>
+#endif
 #endif
 
 #include <algorithm>
@@ -207,6 +215,10 @@ struct PluginManager::RunningPlugin {
     HANDLE hJob       = nullptr;
     HANDLE hStdinWr   = nullptr;
     HANDLE hStdoutRd  = nullptr;
+#else
+    pid_t childPid    = -1;
+    int fdStdinWr     = -1;
+    int fdStdoutRd    = -1;
 #endif
     uint32_t pid = 0;
     std::atomic<bool> alive{false};
@@ -228,6 +240,9 @@ struct PluginManager::RunningPlugin {
         if (hStdoutRd) { CloseHandle(hStdoutRd); hStdoutRd = nullptr; }
         if (hProcess)  { CloseHandle(hProcess);  hProcess = nullptr; }
         if (hJob)      { CloseHandle(hJob);      hJob = nullptr; }
+#else
+        if (fdStdinWr >= 0)  { ::close(fdStdinWr);  fdStdinWr = -1; }
+        if (fdStdoutRd >= 0) { ::close(fdStdoutRd); fdStdoutRd = -1; }
 #endif
     }
 };
@@ -480,6 +495,12 @@ void PluginManager::stopAll() {
                 }
                 if (proc->hStdinWr) { CloseHandle(proc->hStdinWr); proc->hStdinWr = nullptr; }
                 if (proc->hStdoutRd) { CloseHandle(proc->hStdoutRd); proc->hStdoutRd = nullptr; }
+#else
+                if (proc->childPid > 0) {
+                    ::kill(proc->childPid, SIGTERM);
+                    ::waitpid(proc->childPid, nullptr, WNOHANG);
+                }
+                proc->closeHandles();
 #endif
                 procs.push_back(std::move(proc));
             }
@@ -639,8 +660,64 @@ bool PluginManager::startPluginLocked(const std::string& pluginId) {
     });
     return true;
 #else
-    lastErrors_[pluginId] = "Runtime plugins non encore supporte sur cet OS";
-    return false;
+    std::filesystem::path entryPath = m.directory / m.entry;
+    std::error_code ec;
+    if (!std::filesystem::exists(entryPath, ec)) {
+        lastErrors_[pluginId] = "Point d'entree introuvable: " + entryPath.string();
+        return false;
+    }
+    int inPipe[2]{-1, -1}, outPipe[2]{-1, -1};
+    if (::pipe(inPipe) != 0 || ::pipe(outPipe) != 0) {
+        lastErrors_[pluginId] = "Echec pipe() POSIX";
+        return false;
+    }
+    pid_t pid = ::fork();
+    if (pid < 0) {
+        ::close(inPipe[0]); ::close(inPipe[1]);
+        ::close(outPipe[0]); ::close(outPipe[1]);
+        lastErrors_[pluginId] = "Echec fork() POSIX";
+        return false;
+    }
+    if (pid == 0) {
+        ::dup2(inPipe[0], STDIN_FILENO);
+        ::dup2(outPipe[1], STDOUT_FILENO);
+        ::close(inPipe[0]); ::close(inPipe[1]);
+        ::close(outPipe[0]); ::close(outPipe[1]);
+#ifdef __linux__
+        ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+#endif
+        ::chdir(m.directory.c_str());
+        std::string entryStr = entryPath.string();
+        if (m.runtime == "python") {
+            char* argv[] = {const_cast<char*>("python3"), const_cast<char*>("-u"), entryStr.data(), nullptr};
+            ::execvp("python3", argv);
+        } else if (m.runtime == "node") {
+            char* argv[] = {const_cast<char*>("node"), entryStr.data(), nullptr};
+            ::execvp("node", argv);
+        } else {
+            char* argv[] = {entryStr.data(), nullptr};
+            ::execvp(entryStr.c_str(), argv);
+        }
+        ::_exit(127);
+    }
+    ::close(inPipe[0]);
+    ::close(outPipe[1]);
+
+    auto proc = std::make_shared<RunningPlugin>();
+    proc->childPid   = pid;
+    proc->fdStdinWr  = inPipe[1];
+    proc->fdStdoutRd = outPipe[0];
+    proc->pid        = static_cast<uint32_t>(pid);
+    proc->alive.store(true);
+    running_[pluginId] = proc;
+
+    auto initMsg = buildInitNotification(m, settingsMap_[pluginId], bindingsByPlugin_[pluginId]);
+    sendJsonRpcLocked(*proc, initMsg.dump());
+
+    proc->readerThread = std::thread([this, pluginId, proc]() {
+        readerLoop(pluginId, proc);
+    });
+    return true;
 #endif
 }
 
@@ -664,6 +741,12 @@ void PluginManager::stopPluginLocked(const std::string& pluginId) {
     }
     if (proc->hStdinWr)  { CloseHandle(proc->hStdinWr);  proc->hStdinWr = nullptr; }
     if (proc->hStdoutRd) { CloseHandle(proc->hStdoutRd); proc->hStdoutRd = nullptr; }
+#else
+    if (proc->childPid > 0) {
+        ::kill(proc->childPid, SIGTERM);
+        ::waitpid(proc->childPid, nullptr, WNOHANG);
+    }
+    proc->closeHandles();
 #endif
     // Detach reader thread if called under lock to avoid deadlock on handlePluginMessage
     if (proc->readerThread.joinable()) {
@@ -684,7 +767,14 @@ bool PluginManager::sendJsonRpcLocked(RunningPlugin& proc, const std::string& js
     }
     return false;
 #else
-    (void)proc; (void)jsonLine;
+    std::lock_guard<std::mutex> wlock(proc.writeMtx);
+    if (proc.fdStdinWr < 0 || !proc.alive.load()) return false;
+    std::string framed = jsonLine + "\n";
+    ssize_t w = ::write(proc.fdStdinWr, framed.data(), framed.size());
+    if (w == static_cast<ssize_t>(framed.size())) {
+        proc.messagesTx.fetch_add(1);
+        return true;
+    }
     return false;
 #endif
 }
@@ -717,7 +807,27 @@ void PluginManager::readerLoop(const std::string& pluginId, std::shared_ptr<Runn
     }
     proc->alive.store(false);
 #else
-    (void)pluginId; (void)proc;
+    std::string buffer;
+    buffer.reserve(4096);
+    char chunk[2048];
+    while (proc->alive.load()) {
+        int fd = proc->fdStdoutRd;
+        if (fd < 0) break;
+        ssize_t n = ::read(fd, chunk, sizeof(chunk));
+        if (n <= 0) break;
+        buffer.append(chunk, static_cast<size_t>(n));
+        size_t pos = 0;
+        while ((pos = buffer.find('\n')) != std::string::npos) {
+            std::string line = buffer.substr(0, pos);
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            buffer.erase(0, pos + 1);
+            if (!line.empty()) {
+                proc->messagesRx.fetch_add(1);
+                handlePluginMessage(pluginId, line);
+            }
+        }
+    }
+    proc->alive.store(false);
 #endif
 }
 
