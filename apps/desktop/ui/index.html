@@ -1641,6 +1641,64 @@
   .plugin-name { font-weight: 600; font-size: 12.5px; }
   .plugin-ver { font-size: 11px; color: var(--text-muted); }
 
+  /* Release Notes (About tab) */
+  .changelog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .changelog-item {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .changelog-item summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .changelog-item summary::-webkit-details-marker { display: none; }
+  .changelog-item summary:hover { background: var(--bg-hover); }
+  .changelog-head { display: flex; align-items: center; gap: 8px; }
+  .changelog-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    letter-spacing: .02em;
+  }
+  .changelog-badge.latest { background: var(--accent); color: #fff; }
+  .changelog-date { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+  .changelog-chev {
+    color: var(--text-muted);
+    transition: transform .16s ease;
+    flex-shrink: 0;
+  }
+  .changelog-item[open] .changelog-chev { transform: rotate(180deg); }
+  .changelog-body {
+    margin: 0;
+    padding: 2px 14px 11px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+  }
+  .changelog-body li strong { color: var(--text); font-weight: 600; }
+
   /* Custom App Picker (#appPicker) with uniform 24x24 logos */
   .app-picker {
     position: relative;
@@ -2667,12 +2725,95 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
           </div>
           <div style="font-size:16px;font-weight:700">OpenStreamControl</div>
-          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v0.3.0</strong> · C++20 USB Natif Pur</div>
+          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v0.5.0</strong> · C++20 USB Natif Pur</div>
           <div style="display:flex;gap:8px;margin-top:6px">
             <button class="btn-primary" id="checkUpdateBtn">Vérifier les mises à jour</button>
           </div>
           <div id="updateStatus" style="font-size:11.5px;color:var(--ok);min-height:16px"></div>
           <div id="updateActions" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px"></div>
+        </div>
+
+        <div class="s-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+            <label style="font-size:12.5px;font-weight:600;color:var(--text)">Notes de version</label>
+            <span style="font-size:11px;color:var(--text-muted)">Historique des évolutions</span>
+          </div>
+          <div class="changelog-list">
+            <details class="changelog-item" open>
+              <summary>
+                <span class="changelog-head">
+                  <span class="changelog-badge latest">v0.5.0</span>
+                  <span>Multiplateforme &amp; Correctifs Audio DSP</span>
+                </span>
+                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ul class="changelog-body">
+                <li><strong>Casque Creator / Audience</strong> : commutation matérielle exacte du bus casque (bit 2) et lecture fiable de l'état physique (bit 0).</li>
+                <li><strong>Routing Line-Out</strong> : sélection matérielle indépendante (Audience, Creator, Micro XLR, Line-In) et mute dédié.</li>
+                <li><strong>Portage multiplateforme</strong> : transport libusb-1.0, audio PipeWire/PulseAudio &amp; CoreAudio, shells Linux GTK3 et macOS Cocoa.</li>
+                <li><strong>Packaging &amp; CI/CD</strong> : installeur Windows Inno Setup, AppImage Linux, DMG macOS et pipeline GitHub Actions 3 OS.</li>
+              </ul>
+            </details>
+
+            <details class="changelog-item">
+              <summary>
+                <span class="changelog-head">
+                  <span class="changelog-badge">v0.4.0</span>
+                  <span>Écosystème Plugins JSON-RPC 2.0 &amp; SDK C++20</span>
+                </span>
+                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ul class="changelog-body">
+                <li><strong>8 plugins natifs C++20</strong> (zéro dépendance externe) : OBS Studio, Discord Local RPC, Twitch (Chat live 2×2), Spotify, Proxmox VE, Uptime Kuma, Météo et Webhook HTTP.</li>
+                <li><strong>SDK C++20 header-only</strong> (<code>osc_plugin_sdk.hpp</code>), démarrage paresseux (0 Mo en veille) et paramètres globaux par plugin.</li>
+                <li><strong>Boutique GitHub</strong> intégrée pour installer plugins et thèmes vérifiés par SHA-256.</li>
+                <li><strong>Ergonomie</strong> : tailles minimales de tiles, touche <code>Suppr</code> avec confirmation, infobulles et catégories repliées par défaut.</li>
+              </ul>
+            </details>
+
+            <details class="changelog-item">
+              <summary>
+                <span class="changelog-head">
+                  <span class="changelog-badge">v0.3.0</span>
+                  <span>Application Desktop, Rack DSP &amp; Mix Double Bus</span>
+                </span>
+                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ul class="changelog-body">
+                <li><strong>Mixeur double bus</strong> Creator / Audience indépendant avec vu-mètres doubles (C/A) et routing d'applications Windows.</li>
+                <li><strong>Rack DSP XLR</strong> interactif (EQ paramétrique 6 bandes, Noise Gate, Compresseur, Limiteur), presets micro et assistant de calibration.</li>
+                <li><strong>Actions &amp; Télémétrie</strong> : raccourcis clavier, multi-actions, lanceur d'apps, CPU/RAM/GPU, débit réseau, horloge et chronomètre.</li>
+                <li><strong>Système</strong> : barre des tâches (Tray), démarrage Windows, mises à jour HTTPS GitHub et optimisations mémoire/CPU.</li>
+              </ul>
+            </details>
+
+            <details class="changelog-item">
+              <summary>
+                <span class="changelog-head">
+                  <span class="changelog-badge">v0.2.0</span>
+                  <span>Moteur Core, Compositeur LCD 4×3 &amp; WASAPI</span>
+                </span>
+                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ul class="changelog-body">
+                <li><strong>Compositeur Blend2D</strong> temps réel (480×272 RGB565) multi-pages et multi-thèmes pour le Stream 200 XLR.</li>
+                <li><strong>Audio Windows WASAPI</strong> : vu-mètres temps réel, contrôle média (Play/Pause, Suivant, Précédent) et zone morte encodeurs.</li>
+              </ul>
+            </details>
+
+            <details class="changelog-item">
+              <summary>
+                <span class="changelog-head">
+                  <span class="changelog-badge">v0.1.0</span>
+                  <span>Socle USB Natif Pur (Stream 200 XLR)</span>
+                </span>
+                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ul class="changelog-body">
+                <li><strong>Protocole WinUSB natif</strong> sans SDK propriétaire : écran LCD 480×272, 17 LEDs, encodeurs rotatifs et multigestes boutons (court / long / double clic).</li>
+              </ul>
+            </details>
+          </div>
         </div>
 
         <div class="s-card">

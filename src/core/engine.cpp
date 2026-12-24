@@ -261,8 +261,8 @@ bool OpenStreamEngine::updateConfig(const AppConfig& newConfig, bool persistToDi
         muted = lineOutMuted_;
         snapToSave = config_;
     }
-    // Apply hardware Line-Out routing immediately (and keep Creator/Audience unlinked)
-    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask | hsm::Hsm02MixerSwitch::AuxOrLinkToggle,
+    // Apply hardware Line-Out routing immediately (only touch RoutingMask 0x78!)
+    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask,
                               lineOutSourceToSwitchBit(snapToSave.general.lineOutSource));
     (void)muted;
     // Sync Windows user startup Registry entry (HKCU\...\Run)
@@ -382,7 +382,7 @@ void OpenStreamEngine::setLineOutSource(std::string_view sourceId) {
         snap = config_;
         muted = lineOutMuted_;
     }
-    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask | hsm::Hsm02MixerSwitch::AuxOrLinkToggle,
+    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask,
                               lineOutSourceToSwitchBit(sourceId));
     (void)muted;
     uiPushRequested_.store(true);
@@ -773,9 +773,10 @@ void OpenStreamEngine::syncHardwareOnConnect() {
         initialHwSynced_ = true;
     }
 
-    // Apply configured Line-Out routing (unlink Creator/Audience) + MasterLineOut mute + persisted Mic DSP & buses
-    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask | hsm::Hsm02MixerSwitch::AuxOrLinkToggle,
-                              lineOutSourceToSwitchBit(lineOut));
+    // Apply configured Line-Out routing (0x78) + Headphone Creator/Audience bus (bit 2: 0x04=Creator, 0x00=Audience)
+    device_.postMixerSwitches(
+        hsm::Hsm02MixerSwitch::RoutingMask | hsm::Hsm02MixerSwitch::HeadphonesCreator,
+        lineOutSourceToSwitchBit(lineOut) | (isCreatorMode_ ? hsm::Hsm02MixerSwitch::HeadphonesCreator : 0u));
     device_.postMixerMute(hsm::Hsm02MixerChannel::MasterLineOut, loMuted);
     device_.postMixerVolume(hsm::Hsm02MixerChannel::MasterLineOut, loMuted ? 0.0f : 100.0f);
     AudioDspSettings dspSnap;
@@ -1050,6 +1051,10 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                 }
             }
         } else if (ev.type == hsm::InputEvent::Type::ModeOrMuteChanged) {
+            // Switch physical Headphones monitoring bus between Creator (bit 2 = 0x04) and Audience (bit 2 = 0x00)
+            device_.postMixerSwitches(
+                hsm::Hsm02MixerSwitch::HeadphonesCreator,
+                isCreatorMode_ ? hsm::Hsm02MixerSwitch::HeadphonesCreator : 0u);
             uiPushRequested_.store(true);
         } else if (ev.type == hsm::InputEvent::Type::BottomButtonGesture && ev.index < kButtonCount) {
             const auto& slots = page.buttons[ev.index];

@@ -65,12 +65,19 @@ void testDecodeHsm02Input() {
     EXPECT_TRUE(st.isCreatorMode);
     EXPECT_TRUE(st.isVolumeMuted);
 
-    // Test MAX volume (10000.0f)
+    // Test MAX volume (10000.0f) + Creator/Audience bit 0 with bit 1 set (0x02 = Audience, 0x03 = Creator)
     float vmax = 10000.0f;
     std::memcpy(raw.data() + 68, &vmax, sizeof(float));
-    auto stMax = osc::hsm::decodeHsm02Input(raw);
-    EXPECT_TRUE(stMax.has_value());
-    EXPECT_EQ(stMax->volumeNormalized, 1.0f);
+    raw[85] = 0x02; // Audience with bit 1 set
+    auto stAud = osc::hsm::decodeHsm02Input(raw);
+    EXPECT_TRUE(stAud.has_value());
+    EXPECT_EQ(stAud->volumeNormalized, 1.0f);
+    EXPECT_TRUE(!stAud->isCreatorMode);
+
+    raw[85] = 0x03; // Creator with bit 1 set
+    auto stCre = osc::hsm::decodeHsm02Input(raw);
+    EXPECT_TRUE(stCre.has_value());
+    EXPECT_TRUE(stCre->isCreatorMode);
 }
 
 void testLedVolumeRing() {

@@ -41,10 +41,11 @@ enum class Hsm02MixerChannel : uint8_t {
 
 // Hardware Audio Mixer Switches (cmdId = 0x04, flags = 0x01)
 namespace Hsm02MixerSwitch {
-    inline constexpr uint32_t OutputBusToggle = 0x00000002u; // bit 1
-    inline constexpr uint32_t RoutingMask     = 0x00000078u; // bits 3..6 (one-hot: 0x08/0x10/0x20/0x40)
-    inline constexpr uint32_t AuxOrLinkToggle = 0x00000080u; // bit 7
-    inline constexpr uint32_t FactoryMode     = 0x80000000u; // bit 31
+    inline constexpr uint32_t OutputBusToggle   = 0x00000002u; // bit 1
+    inline constexpr uint32_t HeadphonesCreator = 0x00000004u; // bit 2 (verified live: 0x04=Creator, 0x00=Audience)
+    inline constexpr uint32_t RoutingMask       = 0x00000078u; // bits 3..6 (one-hot: 0x08/0x10/0x20/0x40)
+    inline constexpr uint32_t AuxOrLinkToggle   = 0x00000080u; // bit 7
+    inline constexpr uint32_t FactoryMode       = 0x80000000u; // bit 31
 } // namespace Hsm02MixerSwitch
 
 } // namespace osc::hsm

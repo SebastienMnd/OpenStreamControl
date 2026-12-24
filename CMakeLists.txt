@@ -88,38 +88,6 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
-# Tool: hsm_probe (Phase 1 live diagnostic & bit-mapping CLI)
-# ---------------------------------------------------------------------------
-add_executable(hsm_probe
-  tools/hsm_probe/main.cpp
-)
-
-target_link_libraries(hsm_probe PRIVATE hsm_usb osc_core)
-
-if (MSVC)
-  target_compile_options(hsm_probe PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
-else()
-  target_compile_options(hsm_probe PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-
-# ---------------------------------------------------------------------------
-# Tool: hsm_meters (Live WASAPI multi-channel VU-meter for Stream 200 XLR)
-# ---------------------------------------------------------------------------
-add_executable(hsm_meters
-  tools/hsm_meters/main.cpp
-)
-
-if (WIN32)
-  target_link_libraries(hsm_meters PRIVATE ole32 uuid)
-endif()
-
-if (MSVC)
-  target_compile_options(hsm_meters PRIVATE /W4 /permissive- /utf-8)
-else()
-  target_compile_options(hsm_meters PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-
-# ---------------------------------------------------------------------------
 # Library: osc_core (Cross-platform Core — AppPaths, ConfigStore, Tiles, Audio & Plugins)
 # ---------------------------------------------------------------------------
 if (WIN32)

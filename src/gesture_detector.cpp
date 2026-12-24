@@ -65,8 +65,8 @@ std::optional<Hsm02InputState> decodeHsm02Input(std::span<const uint8_t> raw) no
         st.encoderCounters[i] = readLe<int16_t>(raw, 72 + i * 2);
     }
 
-    // Firmware latched states
-    st.isCreatorMode = (raw[85] != 0);
+    // Firmware latched states (offset 85 bit 0: 1=Creator, 0=Audience; higher bits like 0x02 may be set!)
+    st.isCreatorMode = (raw[85] & 0x01u) != 0;
     st.isVolumeMuted = (raw[90] & 0x40u) != 0;
 
     return st;

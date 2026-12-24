@@ -76,7 +76,7 @@ struct Hsm02InputState {
     float volumeNormalized = 0.0f;
 
     // Firmware latched states
-    bool isCreatorMode     = true;  // offset 85: 1 = Creator, 0 = Audience
+    bool isCreatorMode     = true;  // offset 85, bit 0 (0x01): 1 = Creator, 0 = Audience (other bits e.g. 0x02 may be set)
     bool isVolumeMuted     = false; // offset 90, bit 6 (0x40)
 };
 
