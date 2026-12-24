@@ -44,16 +44,18 @@ Elle communique directement en **USB natif pur** (WinUSB sur Windows, `libusb-1.
 
 Chaque plugin est un exécutable C++20 autonome (~200–370 Ko) communiquant via **JSON-RPC 2.0 (NDJSON)** avec **démarrage paresseux** (0 Mo de RAM tant qu'il n'est pas placé sur une page) et paramètres globaux accessibles depuis l'icône `⚙` de sa catégorie :
 
-| Plugin | Fonctionnalités |
-| --- | --- |
-| **OBS Studio** | WebSocket v5 natif (auth SHA-256), changement de scène, Stream/Record, Mute source, widget statut Live. |
-| **Discord** | IPC Local RPC natif (`\\.\pipe\discord-ipc-*`), Mute/Deafen, **widget Membres du salon vocal (2×2)**, Webhook. |
-| **Twitch** | API Helix (marqueur, clip, pub) + **widget Tchat Twitch Live (2×2)** via IRC WebSocket anonyme (sans OAuth requis). |
-| **Spotify** | Contrôle lecture, volume encodeur, titre en cours (Web API + repli touches média Windows). |
-| **Proxmox VE** | TLS natif (certificats auto-signés supportés), statut CPU/RAM des nœuds, contrôle et état des VM / LXC. |
-| **Uptime Kuma** | Suivi de page de statut (services UP/Total, latence) sur tile LCD. |
-| **Météo Live** | Température et conditions temps réel via Open-Meteo (sans clé API). |
-| **Webhook / HTTP** | Requêtes `GET / POST / PUT` avec en-têtes personnalisés et mesure de latence. |
+| Plugin | Fonctionnalités | Guide de configuration |
+| --- | --- | --- |
+| **OBS Studio** | WebSocket v5 natif (auth SHA-256), changement de scène, Stream/Record, Mute source, widget statut Live. | [obs-studio.md](docs/plugins/obs-studio.md) |
+| **Discord** | IPC Local RPC natif (`\\.\pipe\discord-ipc-*`), Mute/Deafen, **widget Membres du salon vocal (2×2)**, Webhook. | [discord.md](docs/plugins/discord.md) |
+| **Twitch** | API Helix (marqueur, clip, pub) + **widget Tchat Twitch Live (2×2)** via IRC WebSocket anonyme (sans OAuth requis). | [twitch.md](docs/plugins/twitch.md) |
+| **Spotify** | Contrôle lecture, volume encodeur, titre en cours (Web API + repli touches média Windows). | [spotify.md](docs/plugins/spotify.md) |
+| **Proxmox VE** | TLS natif (certificats auto-signés supportés), statut CPU/RAM des nœuds, contrôle et état des VM / LXC. | [proxmox.md](docs/plugins/proxmox.md) |
+| **Uptime Kuma** | Suivi de page de statut (services UP/Total, latence) sur tile LCD. | [uptime-kuma.md](docs/plugins/uptime-kuma.md) |
+| **Météo Live** | Température et conditions temps réel via Open-Meteo (sans clé API). | [weather-webhook.md](docs/plugins/weather-webhook.md) |
+| **Webhook / HTTP** | Requêtes `GET / POST / PUT` avec en-têtes personnalisés et mesure de latence. | [weather-webhook.md](docs/plugins/weather-webhook.md) |
+
+> Retrouvez l'index complet et les instructions d'installation manuelle dans [docs/plugins/README.md](docs/plugins/README.md).
 
 Une **Boutique GitHub intégrée** (*Paramètres → Plugins / Thèmes*) permet d'installer et mettre à jour des plugins et thèmes vérifiés par **SHA-256**. Vous pouvez aussi installer un plugin manuellement en copiant son dossier dans `%APPDATA%\OpenStreamControl\plugins\`.
 
@@ -116,7 +118,9 @@ cmake --build build --parallel
 
 ```text
 ├── apps/desktop/        # Shells natifs (Win32+WebView2, Linux GTK3, macOS Cocoa) & UI HTML/CSS/JS
-├── docs/images/         # Visuels et schémas d'architecture du README
+├── docs/
+│   ├── images/          # Visuels et schémas d'architecture du README
+│   └── plugins/         # Guides de configuration pas-à-pas des 8 plugins natifs
 ├── include/             # En-têtes publics libhsm_usb (protocole Stream 200 XLR) et osc_core
 ├── src/                 # Implémentation C++20 (WinUSB/libusb, Blend2D, WASAPI/POSIX, Engine, Plugins)
 ├── plugins/             # 8 plugins officiels C++20 (OBS, Discord, Twitch, Spotify, Proxmox, Uptime, Météo, Webhook)
