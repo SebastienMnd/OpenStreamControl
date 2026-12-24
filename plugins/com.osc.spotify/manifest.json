@@ -1,0 +1,45 @@
+{
+  "id": "com.osc.spotify",
+  "name": "Spotify",
+  "version": "1.0.0",
+  "author": "OpenStream Control",
+  "description": "Contrôle Spotify (Lecture/Pause, Piste suiv./préc., Like, volume encodeur) et affiche la piste en cours avec barre de progression sur l'écran LCD.",
+  "icon": "SP",
+  "runtime": "native",
+  "entry": "osc-plugin-spotify.exe",
+  "settings": [
+    { "key": "accessToken", "label": "Spotify OAuth Access Token", "type": "password", "default": "" }
+  ],
+  "actions": [
+    {
+      "id": "playback",
+      "name": "Contrôle Spotify",
+      "description": "Pilote la lecture Spotify (Play/Pause, Suivant, Précédent ou Liker le titre en cours). Sans token, utilise le contrôle média Windows.",
+      "target": "button",
+      "params": [
+        { "key": "command", "label": "Commande", "type": "select", "default": "play_pause", "options": ["play_pause", "next", "previous", "like_track"] }
+      ]
+    },
+    {
+      "id": "volume_enc",
+      "name": "Volume Spotify (Encodeur)",
+      "description": "Contrôle directement le volume de Spotify via un encodeur (clic = Lecture/Pause).",
+      "target": "encoder",
+      "requiresSettings": ["accessToken"],
+      "params": []
+    }
+  ],
+  "widgets": [
+    {
+      "id": "now_playing",
+      "name": "Piste Spotify en cours",
+      "description": "Affiche le titre, l'artiste, l'état PLAY/PAUSE et la barre de progression Spotify en temps réel.",
+      "defaultWidth": 2,
+      "defaultHeight": 1,
+      "requiresSettings": ["accessToken"],
+      "params": [
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "4" }
+      ]
+    }
+  ]
+}

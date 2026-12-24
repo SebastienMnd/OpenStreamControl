@@ -6,6 +6,7 @@
 #include "osc/config.hpp"
 #include "osc/lcd_theme.hpp"
 #include "osc/media_control.hpp"
+#include "osc/plugin_manager.hpp"
 #include "osc/system_monitor.hpp"
 #include "osc/tile_compositor.hpp"
 #include "osc/wasapi_audio.hpp"
@@ -54,6 +55,7 @@ struct EngineLiveSnapshot {
     bool micCompEnabled = true;
     bool micLimiterEnabled = true;
     MediaNowPlaying media;
+    std::map<std::string, PluginTileState> pluginTiles;
 };
 
 /// Central bidirectional real-time engine for OpenStream Control (Stream 200 XLR).
@@ -75,6 +77,9 @@ public:
 
     [[nodiscard]] bool isRunning() const noexcept { return running_.load(); }
     [[nodiscard]] const AppPaths& paths() const noexcept { return paths_; }
+    [[nodiscard]] PluginManager& pluginManager() noexcept { return plugins_; }
+    [[nodiscard]] const PluginManager& pluginManager() const noexcept { return plugins_; }
+    void reloadPlugins();
 
     void setStateCallback(StateCallback cb);
     void setDebugLogging(bool enabled) noexcept { debugLog_.store(enabled); }
@@ -114,7 +119,8 @@ public:
 
 private:
     void handleHardwareEvent(const hsm::InputEvent& ev, const hsm::Hsm02InputState& st);
-    void executeButtonAction(const ButtonActionConfig& action);
+    void executeButtonAction(const ButtonActionConfig& action, std::string_view gesture = "short");
+    void syncPluginsWithConfig();
     void syncHardwareOnConnect();
     void updateHardwareLedsLocked(const hsm::Hsm02InputState& st);
     void renderLoop(std::stop_token stoken);
@@ -127,6 +133,7 @@ private:
     WasapiAudioEngine audio_;
     SystemMonitor sysMon_;
     TileCompositor compositor_;
+    PluginManager plugins_;
 
     std::atomic<bool> running_{false};
     std::atomic<bool> debugLog_{false};

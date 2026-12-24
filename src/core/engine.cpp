@@ -3,6 +3,11 @@
 
 #include <nlohmann/json.hpp>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -44,7 +49,7 @@ std::optional<hsm::Hsm02MixerChannel> busMixerChannel(std::string_view source, b
         if (source == "System")     return Ch::AudienceSystem;
         if (source == "Game")       return Ch::AudienceGame;
         if (source == "Music")      return Ch::AudienceMusic;
-        if (source == "Chat")       return Ch::Output16; // Safe Audience Chat slot (avoids HeadphonesBus=14)
+        if (source == "Chat")       return Ch::AudienceChat;
         if (source == "Aux")        return Ch::AudienceAux;
     }
     return std::nullopt;
@@ -59,11 +64,12 @@ float sensitivityToPerTick(int level1to10) noexcept {
 
 uint32_t OpenStreamEngine::lineOutSourceToSwitchBit(std::string_view sourceId) noexcept {
     // 4-way one-hot routing mask (bits 3..6 = 0x78 in cmdId=0x04, flags=0x01)
-    if (sourceId == "creator")    return 0x00000008u; // bit 3
-    if (sourceId == "audience")   return 0x00000010u; // bit 4
+    // Verified against hsm_api_core_x64.dll (0x10246): 0=Audience(0x08), 1=Creator(0x10), 2=Mic(0x20), 3=LineIn(0x40)
+    if (sourceId == "audience")   return 0x00000008u; // bit 3
+    if (sourceId == "creator")    return 0x00000010u; // bit 4
     if (sourceId == "microphone") return 0x00000020u; // bit 5
     if (sourceId == "line_in")    return 0x00000040u; // bit 6
-    return 0x00000010u; // default: audience
+    return 0x00000008u; // default: audience
 }
 
 OpenStreamEngine::OpenStreamEngine(std::optional<std::filesystem::path> overrideAppRoot)
@@ -134,13 +140,73 @@ bool OpenStreamEngine::start(std::string* errorOut) {
     });
 
     device_.start();
+
+    // Configure & discover JSON-RPC 2.0 plugins (bundled <exe>/plugins + user %APPDATA%/plugins)
+    {
+        std::vector<std::filesystem::path> pluginDirs;
+#ifdef _WIN32
+        wchar_t exeBuf[MAX_PATH]{};
+        if (GetModuleFileNameW(nullptr, exeBuf, MAX_PATH) > 0) {
+            pluginDirs.push_back(std::filesystem::path(exeBuf).parent_path() / "plugins");
+        }
+#endif
+        pluginDirs.push_back(paths_.pluginsDir);
+        plugins_.configure(std::move(pluginDirs), paths_.configDir / "plugins_state.json");
+        plugins_.setTileUpdateCallback([this](const std::string&, const PluginTileState&) {
+            uiPushRequested_.store(true);
+        });
+        plugins_.discoverPlugins();
+        syncPluginsWithConfig();
+    }
+
     running_.store(true);
     renderThread_ = std::jthread([this](std::stop_token st) { renderLoop(st); });
     return true;
 }
 
+void OpenStreamEngine::reloadPlugins() {
+    plugins_.discoverPlugins();
+    syncPluginsWithConfig();
+    uiPushRequested_.store(true);
+}
+
+void OpenStreamEngine::syncPluginsWithConfig() {
+    AppConfig snap = configCopy();
+    std::vector<std::pair<std::string, PluginTileBinding>> tileBindings;
+    std::vector<std::string> refPlugins;
+
+    for (const auto& page : snap.pages) {
+        for (const auto& t : page.tiles) {
+            std::string pid, wid;
+            if (parsePluginQualifiedId(t.type, pid, wid)) {
+                PluginTileBinding b;
+                b.tileUid  = t.uid;
+                b.widgetId = wid;
+                b.width    = t.width;
+                b.height   = t.height;
+                b.params   = t.params;
+                tileBindings.emplace_back(pid, std::move(b));
+            }
+        }
+        for (const auto& enc : page.encoders) {
+            if (!enc) continue;
+            std::string pid, aid;
+            if (parsePluginQualifiedId(enc->actionId, pid, aid)) refPlugins.push_back(pid);
+        }
+        for (const auto& btn : page.buttons) {
+            for (const auto& slot : {btn.shortPress, btn.longPress, btn.doubleClick}) {
+                if (!slot) continue;
+                std::string pid, aid;
+                if (parsePluginQualifiedId(slot->actionId, pid, aid)) refPlugins.push_back(pid);
+            }
+        }
+    }
+    plugins_.syncActiveUsage(tileBindings, refPlugins);
+}
+
 void OpenStreamEngine::stop() {
     if (!running_.exchange(false)) return;
+    plugins_.stopAll();
     if (renderThread_.joinable()) {
         renderThread_.request_stop();
         renderThread_.join();
@@ -195,13 +261,15 @@ bool OpenStreamEngine::updateConfig(const AppConfig& newConfig, bool persistToDi
         muted = lineOutMuted_;
         snapToSave = config_;
     }
-    // Apply hardware routing immediately (respecting Line-Out mute)
-    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask,
-                              muted ? 0u : lineOutSourceToSwitchBit(snapToSave.general.lineOutSource));
+    // Apply hardware Line-Out routing immediately (and keep Creator/Audience unlinked)
+    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask | hsm::Hsm02MixerSwitch::AuxOrLinkToggle,
+                              lineOutSourceToSwitchBit(snapToSave.general.lineOutSource));
+    (void)muted;
     // Sync Windows user startup Registry entry (HKCU\...\Run)
     if (persistToDisk) {
         (void)SystemMonitor::setWindowsAutostart(snapToSave.general.startWithOs, snapToSave.general.startMinimized);
     }
+    syncPluginsWithConfig();
     uiPushRequested_.store(true);
     if (persistToDisk) {
         return ConfigStore::save(paths_.configFile, snapToSave);
@@ -314,8 +382,9 @@ void OpenStreamEngine::setLineOutSource(std::string_view sourceId) {
         snap = config_;
         muted = lineOutMuted_;
     }
-    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask,
-                              muted ? 0u : lineOutSourceToSwitchBit(sourceId));
+    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask | hsm::Hsm02MixerSwitch::AuxOrLinkToggle,
+                              lineOutSourceToSwitchBit(sourceId));
+    (void)muted;
     uiPushRequested_.store(true);
     (void)ConfigStore::save(paths_.configFile, snap);
 }
@@ -354,14 +423,14 @@ void OpenStreamEngine::setOutputMute(std::string_view outputTarget, bool muted) 
         using Ch = hsm::Hsm02MixerChannel;
         for (Ch ch : {Ch::AudienceMic, Ch::AudienceLineIn, Ch::AudienceOptical,
                       Ch::AudienceSystem, Ch::AudienceGame, Ch::AudienceMusic,
-                      Ch::AudienceAux, Ch::Output16}) {
+                      Ch::AudienceChat, Ch::AudienceAux}) {
             device_.postMixerMute(ch, muted);
         }
         setSourceMute("Audience", muted);
     } else {
-        // Verified live via --test-lineout: Channel 21 physically cuts LINE-OUT!
-        device_.postMixerMute(hsm::Hsm02MixerChannel::MasterCreator, muted);
-        device_.postMixerVolume(hsm::Hsm02MixerChannel::MasterCreator, muted ? 0.0f : 100.0f);
+        // Verified live via --test-lineout: Channel 21 (MasterLineOut) physically cuts LINE-OUT!
+        device_.postMixerMute(hsm::Hsm02MixerChannel::MasterLineOut, muted);
+        device_.postMixerVolume(hsm::Hsm02MixerChannel::MasterLineOut, muted ? 0.0f : 100.0f);
     }
     uiPushRequested_.store(true);
 }
@@ -395,7 +464,14 @@ void OpenStreamEngine::setSourceVolume(std::string_view sourceName, float volume
             applyCreator  = (busMode == "creator" || busMode == "both" || (busMode == "auto" && activeIsCreator));
             applyAudience = (busMode == "audience" || busMode == "both" || (busMode == "auto" && !activeIsCreator));
             if (applyCreator)  creatorVol_[key]  = clamped;
-            if (applyAudience) audienceVol_[key] = clamped;
+            if (applyAudience) {
+                audienceVol_[key] = clamped;
+                if (key == "Microphone") {
+                    targetVol_[key] = clamped;
+                    lastUserEdit_[key] = std::chrono::steady_clock::now();
+                    pendingVolWrite_[key] = true;
+                }
+            }
         } else {
             targetVol_[key] = clamped;
             lastUserEdit_[key] = std::chrono::steady_clock::now();
@@ -426,7 +502,14 @@ void OpenStreamEngine::setSourceMute(std::string_view sourceName, bool muted, st
             applyCreator  = (busMode == "creator" || busMode == "both" || (busMode == "auto" && activeIsCreator));
             applyAudience = (busMode == "audience" || busMode == "both" || (busMode == "auto" && !activeIsCreator));
             if (applyCreator)  creatorSrcMuted_[key]  = muted;
-            if (applyAudience) audienceSrcMuted_[key] = muted;
+            if (applyAudience) {
+                audienceSrcMuted_[key] = muted;
+                if (key == "Microphone") {
+                    targetMuted_[key] = muted;
+                    lastMuteEdit_[key] = std::chrono::steady_clock::now();
+                    pendingMuteWrite_[key] = true;
+                }
+            }
         } else {
             targetMuted_[key] = muted;
             lastMuteEdit_[key] = std::chrono::steady_clock::now();
@@ -690,9 +773,11 @@ void OpenStreamEngine::syncHardwareOnConnect() {
         initialHwSynced_ = true;
     }
 
-    // Apply configured Line-Out routing + persisted Mic DSP + Creator/Audience DSP volumes/mutes on connect
-    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask,
-                              loMuted ? 0u : lineOutSourceToSwitchBit(lineOut));
+    // Apply configured Line-Out routing (unlink Creator/Audience) + MasterLineOut mute + persisted Mic DSP & buses
+    device_.postMixerSwitches(hsm::Hsm02MixerSwitch::RoutingMask | hsm::Hsm02MixerSwitch::AuxOrLinkToggle,
+                              lineOutSourceToSwitchBit(lineOut));
+    device_.postMixerMute(hsm::Hsm02MixerChannel::MasterLineOut, loMuted);
+    device_.postMixerVolume(hsm::Hsm02MixerChannel::MasterLineOut, loMuted ? 0.0f : 100.0f);
     AudioDspSettings dspSnap;
     {
         std::lock_guard lk(mtx_);
@@ -711,7 +796,12 @@ void OpenStreamEngine::syncHardwareOnConnect() {
     device_.postMicDsp(dspSettingsToProfile(dspSnap));
 }
 
-void OpenStreamEngine::executeButtonAction(const ButtonActionConfig& action) {
+void OpenStreamEngine::executeButtonAction(const ButtonActionConfig& action, std::string_view gesture) {
+    if (action.actionId.starts_with("plugin:")) {
+        plugins_.triggerButtonAction(action.actionId, gesture, action.params);
+        uiPushRequested_.store(true);
+        return;
+    }
     if (action.actionId == "nav_next") {
         nextPage();
     } else if (action.actionId == "nav_prev") {
@@ -723,7 +813,19 @@ void OpenStreamEngine::executeButtonAction(const ButtonActionConfig& action) {
     } else if (action.actionId == "output_mute") {
         auto it = action.params.find("target");
         const std::string target = (it != action.params.end() && !it->second.empty()) ? it->second : "line_out";
-        toggleOutputMute(target);
+        if (target == "microphone") {
+            auto itB = action.params.find("bus");
+            const std::string busMode = (itB != action.params.end() && !itB->second.empty()) ? itB->second : "auto";
+            bool curMuted = false;
+            {
+                std::lock_guard lk(mtx_);
+                const bool useCre = (busMode == "creator" || (busMode == "auto" && isCreatorMode_));
+                curMuted = useCre ? creatorSrcMuted_["Microphone"] : audienceSrcMuted_["Microphone"];
+            }
+            setSourceMute("Microphone", !curMuted, busMode);
+        } else {
+            toggleOutputMute(target);
+        }
     } else if (action.actionId == "media_play") {
         MediaController::playPause();
         std::lock_guard lk(mtx_);
@@ -765,6 +867,8 @@ void OpenStreamEngine::executeButtonAction(const ButtonActionConfig& action) {
 
 void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm::Hsm02InputState& st) {
     std::optional<ButtonActionConfig> actionToRun;
+    std::string gestureName = "short";
+    std::optional<std::tuple<std::string, int, bool, std::map<std::string, std::string>>> pluginEncEvent;
 
     {
         std::lock_guard lk(mtx_);
@@ -780,7 +884,13 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
             const auto now = std::chrono::steady_clock::now();
             const std::string fwSrc = kFirmwareEncoderSources[ev.index];
             if (const auto& enc = page.encoders[ev.index]; enc.has_value()) {
-                if (enc->actionId == "bright_ctrl") {
+                if (enc->actionId.starts_with("plugin:")) {
+                    pluginEncEvent = std::make_tuple(enc->actionId, ev.encoderDelta, false, std::map<std::string, std::string>{{"source", enc->source}});
+                    if (targetVol_.contains(fwSrc)) {
+                        lastUserEdit_[fwSrc] = now;
+                        pendingVolWrite_[fwSrc] = true;
+                    }
+                } else if (enc->actionId == "bright_ctrl") {
                     const float stepPct = sensitivityToPerTick(config_.general.encoderSensitivity) * 100.0f;
                     const int deltaPct = static_cast<int>(std::lround(static_cast<float>(ev.encoderDelta) * stepPct));
                     const int nextB = std::clamp(config_.general.lcdBrightness + (deltaPct != 0 ? deltaPct : (ev.encoderDelta > 0 ? 1 : -1)), 0, 100);
@@ -814,10 +924,16 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                     if (doAud) {
                         audienceVol_[enc->source] = next;
                         if (auto ch = busMixerChannel(enc->source, false)) device_.postMixerVolume(*ch, next * 100.0f);
+                        if (enc->source == "Microphone") {
+                            targetVol_["Microphone"] = next;
+                            lastUserEdit_["Microphone"] = now;
+                            pendingVolWrite_["Microphone"] = true;
+                        }
                     }
                     mixerDirty_.store(true);
-                    // Keep Windows WASAPI endpoint untouched so Creator & Audience stay 100% independent!
-                    if (targetVol_.contains(fwSrc)) {
+                    // Keep Windows WASAPI endpoint untouched for playback channels (or Creator-only Mic) so Creator & Audience stay independent!
+                    if (targetVol_.contains(fwSrc) && !(enc->source == "Microphone" && doAud && fwSrc == "Microphone")) {
+                        if (fwSrc == "Microphone") targetVol_["Microphone"] = audienceVol_["Microphone"];
                         lastUserEdit_[fwSrc] = now;
                         pendingVolWrite_[fwSrc] = true;
                     }
@@ -846,7 +962,13 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
         } else if (ev.type == hsm::InputEvent::Type::EncoderClicked && ev.index < kEncoderCount) {
             const auto now = std::chrono::steady_clock::now();
             const std::string fwSrc = kFirmwareEncoderSources[ev.index];
-            if (const auto& enc = page.encoders[ev.index]; enc.has_value() && enc->actionId == "bright_ctrl") {
+            if (const auto& enc = page.encoders[ev.index]; enc.has_value() && enc->actionId.starts_with("plugin:")) {
+                pluginEncEvent = std::make_tuple(enc->actionId, 0, true, std::map<std::string, std::string>{{"source", enc->source}});
+                if (targetMuted_.contains(fwSrc)) {
+                    lastMuteEdit_[fwSrc] = now;
+                    pendingMuteWrite_[fwSrc] = true;
+                }
+            } else if (const auto& enc = page.encoders[ev.index]; enc.has_value() && enc->actionId == "bright_ctrl") {
                 if (enc->clickAction == "toggle_zero") {
                     if (config_.general.lcdBrightness == 0) {
                         config_.general.lcdBrightness = std::clamp(prevBrightness_, 10, 100);
@@ -886,11 +1008,16 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                     if (doAud) {
                         audienceSrcMuted_[enc->source] = nextM;
                         if (auto ch = busMixerChannel(enc->source, false)) device_.postMixerMute(*ch, nextM);
+                        if (enc->source == "Microphone") {
+                            targetMuted_["Microphone"] = nextM;
+                            lastMuteEdit_["Microphone"] = now;
+                            pendingMuteWrite_["Microphone"] = true;
+                        }
                     }
                     mixerDirty_.store(true);
                     // Counter-act Stream 200 XLR UAC2 Windows mute interrupt so Creator & Audience remain independent!
-                    if (targetMuted_.contains(fwSrc)) {
-                        targetMuted_[fwSrc] = false;
+                    if (targetMuted_.contains(fwSrc) && !(enc->source == "Microphone" && doAud && fwSrc == "Microphone")) {
+                        targetMuted_[fwSrc] = (fwSrc == "Microphone") ? audienceSrcMuted_["Microphone"] : false;
                         lastMuteEdit_[fwSrc] = now;
                         pendingMuteWrite_[fwSrc] = true;
                     }
@@ -928,18 +1055,26 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
             const auto& slots = page.buttons[ev.index];
             if (ev.gesture == hsm::BottomGesture::ShortPress && slots.shortPress) {
                 actionToRun = *slots.shortPress;
+                gestureName = "short";
             } else if (ev.gesture == hsm::BottomGesture::LongPress && slots.longPress) {
                 actionToRun = *slots.longPress;
+                gestureName = "long";
             } else if (ev.gesture == hsm::BottomGesture::DoubleClick && slots.doubleClick) {
                 actionToRun = *slots.doubleClick;
+                gestureName = "double";
             }
         } else if (ev.type == hsm::InputEvent::Type::SystemButtonPressed && ev.systemButton == hsm::SystemButton::Page) {
             actionToRun = ButtonActionConfig{"nav_next", "Page suiv.", {}};
         }
     }
 
+    if (pluginEncEvent.has_value()) {
+        const auto& [aid, delta, pressed, prms] = *pluginEncEvent;
+        plugins_.triggerEncoderEvent(aid, delta, pressed, prms);
+        uiPushRequested_.store(true);
+    }
     if (actionToRun.has_value()) {
-        executeButtonAction(*actionToRun);
+        executeButtonAction(*actionToRun, gestureName);
     }
 }
 
@@ -1134,6 +1269,7 @@ void OpenStreamEngine::renderLoop(std::stop_token stoken) {
             live.micGateEnabled      = config_.dsp.gateEnabled;
             live.micCompEnabled      = config_.dsp.compEnabled;
             live.micLimiterEnabled   = config_.dsp.limiterEnabled;
+            live.pluginTiles         = plugins_.tileStatesSnapshot();
 
             activePageSnap = config_.activePage;
             totalPagesSnap = static_cast<int>(config_.pages.size());
@@ -1170,6 +1306,7 @@ void OpenStreamEngine::renderLoop(std::stop_token stoken) {
             snap.micCompEnabled      = live.micCompEnabled;
             snap.micLimiterEnabled   = live.micLimiterEnabled;
             snap.media             = cachedMedia;
+            snap.pluginTiles       = live.pluginTiles;
             lastSnapshot_          = snap;
             cbCopy                 = stateCb_;
         }

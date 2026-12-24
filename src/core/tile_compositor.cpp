@@ -805,23 +805,106 @@ bool TileCompositor::renderPage(const PageConfig& page,
                 }
             }
         } else {
-            // Generic / plugin tile (Proxmox, Weather, Kuma, future plugins)
+            // Structured JSON-RPC 2.0 plugin tile or generic fallback
             std::string title = toUpperAscii(t.type);
             if (title.starts_with("DISP_")) title = title.substr(5);
+            else if (title.starts_with("PLUGIN:")) {
+                const auto lastColon = title.rfind(':');
+                if (lastColon != std::string::npos) title = title.substr(lastColon + 1);
+            }
             std::string mainVal = "--";
             std::string subVal;
-            if (auto it = live.customText.find(t.uid); it != live.customText.end()) {
+            std::string badge;
+            uint32_t accentCol = theme.accent2;
+            float progress = -1.0f;
+            std::vector<std::string> lines;
+
+            if (auto pit = live.pluginTiles.find(t.uid); pit != live.pluginTiles.end()) {
+                const auto& ps = pit->second;
+                if (!ps.title.empty()) title = toUpperAscii(ps.title);
+                if (!ps.value.empty()) mainVal = ps.value;
+                subVal   = ps.subtitle;
+                badge    = ps.badge;
+                progress = ps.progress;
+                lines    = ps.lines;
+                if (ps.accentHex.size() == 7 && ps.accentHex[0] == '#') {
+                    try {
+                        const uint32_t rgb = static_cast<uint32_t>(std::stoul(ps.accentHex.substr(1), nullptr, 16));
+                        accentCol = 0xFF000000u | rgb;
+                    } catch (...) {}
+                }
+            } else if (auto it = live.customText.find(t.uid); it != live.customText.end()) {
                 mainVal = it->second.first;
                 subVal  = it->second.second;
             }
+
             if (impl_->fontLoaded) {
+                const std::string hdr = truncateText(title, badge.empty() ? maxHdrChars : std::max<size_t>(4, maxHdrChars - 4));
                 ctx.set_fill_style(BLRgba32(theme.textMuted));
-                ctx.fill_utf8_text(BLPoint(px, py), fLabel, title.c_str(), title.size());
-                ctx.set_fill_style(BLRgba32(theme.text));
-                ctx.fill_utf8_text(BLPoint(px, y + h * 0.62), fVal, mainVal.c_str(), mainVal.size());
-                if (!subVal.empty()) {
-                    ctx.set_fill_style(BLRgba32(theme.accent2));
-                    ctx.fill_utf8_text(BLPoint(px, y + h - 10.0), fSub, subVal.c_str(), subVal.size());
+                ctx.fill_utf8_text(BLPoint(px, py), fLabel, hdr.c_str(), hdr.size());
+
+                if (!badge.empty()) {
+                    const std::string bUp = truncateText(toUpperAscii(badge), 6);
+                    const double pillW = std::max(28.0, static_cast<double>(bUp.size()) * 6.2 + 10.0);
+                    drawPill(ctx, fPill, x + w - pillW - 6.0, y + 6.0, 15.0, bUp, withAlpha(accentCol, 55), accentCol);
+                }
+
+                if (!lines.empty()) {
+                    // Multi-line feed rendering (e.g. Twitch Live Chat on 2x2 / 3x2 / 4x2 tiles)
+                    const double lineH = 16.0;
+                    const double startY = y + 36.0;
+                    const int maxLines = std::max(1, static_cast<int>((h - 42.0) / lineH));
+                    const size_t maxChars = static_cast<size_t>(std::max(12, static_cast<int>(innerW / 5.9)));
+                    const size_t startIdx = (lines.size() > static_cast<size_t>(maxLines))
+                                          ? (lines.size() - static_cast<size_t>(maxLines)) : 0;
+                    for (size_t i = startIdx; i < lines.size(); ++i) {
+                        const double ly = startY + static_cast<double>(i - startIdx) * lineH;
+                        const std::string& raw = lines[i];
+                        const auto colon = raw.find(": ");
+                        if (colon != std::string::npos && colon > 0 && colon < 18) {
+                            const std::string user = raw.substr(0, colon + 1);
+                            const std::string rest = raw.substr(colon + 1);
+                            const double userW = static_cast<double>(user.size()) * 6.2;
+                            ctx.set_fill_style(BLRgba32(accentCol));
+                            ctx.fill_utf8_text(BLPoint(px, ly), fSub, user.c_str(), user.size());
+                            const size_t remChars = (maxChars > user.size() + 1) ? (maxChars - user.size()) : 4;
+                            const std::string msgTxt = truncateText(rest, remChars);
+                            ctx.set_fill_style(BLRgba32(theme.text));
+                            ctx.fill_utf8_text(BLPoint(px + userW, ly), fSub, msgTxt.c_str(), msgTxt.size());
+                        } else {
+                            const std::string lnTxt = truncateText(raw, maxChars);
+                            ctx.set_fill_style(BLRgba32(theme.text));
+                            ctx.fill_utf8_text(BLPoint(px, ly), fSub, lnTxt.c_str(), lnTxt.size());
+                        }
+                    }
+                } else {
+                    const BLFont& fMain = (t.height >= 2 && mainVal.size() <= 7) ? fValLg
+                                        : (t.width == 1 && mainVal.size() > 7)  ? fSub
+                                                                                : fVal;
+                    const size_t maxValChars = static_cast<size_t>(std::max(5, static_cast<int>(innerW / (fMain.size() * 0.56))));
+                    const std::string valTxt = truncateText(mainVal, maxValChars);
+                    ctx.set_fill_style(BLRgba32(theme.text));
+                    ctx.fill_utf8_text(BLPoint(px, y + h * (progress >= 0.0f ? 0.52 : 0.58)), fMain, valTxt.c_str(), valTxt.size());
+
+                    if (!subVal.empty()) {
+                        const size_t maxSubChars = static_cast<size_t>(std::max(6, static_cast<int>(innerW / 6.2)));
+                        const std::string sTxt = truncateText(subVal, maxSubChars);
+                        ctx.set_fill_style(BLRgba32(accentCol));
+                        const double subY = (progress >= 0.0f) ? (y + h - 18.0) : (y + h - 10.0);
+                        ctx.fill_utf8_text(BLPoint(px, subY), fSub, sTxt.c_str(), sTxt.size());
+                    }
+                }
+            }
+
+            if (progress >= 0.0f) {
+                const double norm = std::clamp(static_cast<double>(progress), 0.0, 1.0);
+                const double barH = 6.0;
+                const double barY = y + h - barH - 6.0;
+                ctx.set_fill_style(BLRgba32(withAlpha(theme.textMuted, 35)));
+                ctx.fill_round_rect(px, barY, innerW, barH, 3.0);
+                if (norm > 0.01) {
+                    ctx.set_fill_style(BLRgba32(accentCol));
+                    ctx.fill_round_rect(px, barY, innerW * norm, barH, 3.0);
                 }
             }
         }

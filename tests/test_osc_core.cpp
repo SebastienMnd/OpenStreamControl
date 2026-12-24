@@ -3,6 +3,7 @@
 #include "osc/engine.hpp"
 #include "osc/hercules_xml.hpp"
 #include "osc/lcd_theme.hpp"
+#include "osc/plugin_manager.hpp"
 #include "osc/tile_compositor.hpp"
 #include "osc/updater.hpp"
 #include "osc/version.hpp"
@@ -32,7 +33,7 @@ void check(bool cond, const char* expr, int line) {
 void testSemVer() {
     auto vDev = osc::parseSemVer("v0.2.0-dev");
     auto vRel = osc::parseSemVer("0.2.0");
-    auto vNext = osc::parseSemVer("0.3.0");
+    auto vNext = osc::parseSemVer("0.4.0");
     auto vMajor = osc::parseSemVer("1.0.0+build.42");
 
     CHECK(vDev.has_value());
@@ -237,11 +238,11 @@ void testWasapiCanonicalNamesAndInit() {
 }
 
 void testEngineLineOutAndConfig() {
-    CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("creator")    == 0x08u);
-    CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("audience")   == 0x10u);
+    CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("audience")   == 0x08u);
+    CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("creator")    == 0x10u);
     CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("microphone") == 0x20u);
     CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("line_in")    == 0x40u);
-    CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("unknown")    == 0x10u);
+    CHECK(osc::OpenStreamEngine::lineOutSourceToSwitchBit("unknown")    == 0x08u);
 
     const auto stamp = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const auto tmpRoot = std::filesystem::temp_directory_path() / ("osc_test_eng_" + stamp);
@@ -297,6 +298,83 @@ void testUpdaterParsingAndSha256() {
     CHECK(hex == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
 }
 
+void testPluginManagerAndJsonRpc() {
+    std::string pid, mid;
+    CHECK(osc::parsePluginQualifiedId("plugin:com.osc.weather:weather_card", pid, mid));
+    CHECK(pid == "com.osc.weather");
+    CHECK(mid == "weather_card");
+    CHECK(!osc::parsePluginQualifiedId("disp_vu", pid, mid));
+    CHECK(!osc::parsePluginQualifiedId("plugin:broken", pid, mid));
+
+    const auto stamp = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto tmpRoot = std::filesystem::temp_directory_path() / ("osc_test_plugins_" + stamp);
+    const auto pDir = tmpRoot / "plugins" / "com.test.demo";
+    std::error_code ec;
+    std::filesystem::create_directories(pDir, ec);
+    {
+        std::ofstream mf(pDir / "manifest.json", std::ios::binary | std::ios::trunc);
+        mf << R"json({
+            "id": "com.test.demo",
+            "name": "Demo Plugin",
+            "version": "1.2.3",
+            "author": "Test",
+            "description": "Plugin de test unitaire",
+            "icon": "DM",
+            "runtime": "python",
+            "entry": "plugin.py",
+            "settings": [
+                { "key": "city", "label": "Ville", "type": "text", "default": "Paris" }
+            ],
+            "actions": [
+                { "id": "ping", "name": "Ping", "target": "button", "params": [] }
+            ],
+            "widgets": [
+                { "id": "card", "name": "Carte Demo", "defaultWidth": 1, "defaultHeight": 1, "params": [] }
+            ]
+        })json";
+    }
+
+    osc::PluginManager pm;
+    pm.configure({tmpRoot / "plugins"}, tmpRoot / "plugins_state.json");
+    pm.discoverPlugins();
+
+    auto list = pm.listPlugins();
+    CHECK(list.size() == 1);
+    CHECK(list[0].manifest.id == "com.test.demo");
+    CHECK(list[0].manifest.actions.size() == 1);
+    CHECK(list[0].manifest.actions[0].fullId == "plugin:com.test.demo:ping");
+    CHECK(list[0].manifest.widgets.size() == 1);
+    CHECK(list[0].manifest.widgets[0].fullId == "plugin:com.test.demo:card");
+    CHECK(list[0].status == "idle");
+    CHECK(list[0].settings["city"] == "Paris");
+
+    CHECK(pm.setPluginSettings("com.test.demo", {{"city", "Lyon"}}));
+    CHECK(pm.setPluginEnabled("com.test.demo", false));
+    auto list2 = pm.listPlugins();
+    CHECK(list2[0].status == "disabled");
+    CHECK(list2[0].settings["city"] == "Lyon");
+
+    // Verify Blend2D renders a structured plugin tile without error
+    osc::TileCompositor comp;
+    osc::PageConfig page;
+    page.name = "Plugin Page";
+    page.tiles.push_back(osc::TileConfig{"pt1", "plugin:com.test.demo:card", 0, 0, 2, 1, {}});
+    osc::LiveTileData live;
+    osc::PluginTileState st;
+    st.title = "Paris";
+    st.value = "22°C";
+    st.subtitle = "Clair · 48%";
+    st.badge = "LIVE";
+    st.accentHex = "#38BDF8";
+    st.progress = 0.65f;
+    live.pluginTiles["pt1"] = st;
+    std::vector<uint8_t> rgb565;
+    CHECK(comp.renderPage(page, osc::getLcdTheme("midnight"), live, 0, 1, rgb565, 100));
+    CHECK(rgb565.size() == osc::hsm::kLcdFrameBytesRgb565);
+
+    std::filesystem::remove_all(tmpRoot, ec);
+}
+
 } // namespace
 
 int main() {
@@ -309,9 +387,10 @@ int main() {
     testWasapiCanonicalNamesAndInit();
     testEngineLineOutAndConfig();
     testUpdaterParsingAndSha256();
+    testPluginManagerAndJsonRpc();
 
     if (g_failed == 0) {
-        std::cout << "[PASS] osc_core_tests: all Phase 2 (2.1 -> 2.4) unit tests passed!\n";
+        std::cout << "[PASS] osc_core_tests: all Phase 2 -> 4 unit tests passed!\n";
         return 0;
     }
     std::cerr << "[FAIL] osc_core_tests: " << g_failed << " assertion(s) failed.\n";

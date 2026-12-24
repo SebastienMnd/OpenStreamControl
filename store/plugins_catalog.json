@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-24",
+  "plugins": [
+    {
+      "id": "com.osc.obs",
+      "name": "OBS Studio",
+      "version": "1.0.0",
+      "author": "OpenStream Control",
+      "category": "Streaming",
+      "icon": "OB",
+      "description": "Pilote OBS Studio via WebSocket v5 natif (scènes, stream, enregistrement, mute source) et affiche le statut LIVE/REC.",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    },
+    {
+      "id": "com.osc.discord",
+      "name": "Discord",
+      "version": "1.1.0",
+      "author": "OpenStream Control",
+      "category": "Communication",
+      "icon": "DC",
+      "description": "Contrôle Discord via Local RPC IPC (Mute/Sourdine réels, membres du salon vocal en direct) et annonces Webhook.",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    },
+    {
+      "id": "com.osc.twitch",
+      "name": "Twitch",
+      "version": "1.1.0",
+      "author": "OpenStream Control",
+      "category": "Streaming",
+      "icon": "TW",
+      "description": "Tchat Twitch en direct (2×2 sans OAuth), viewers, followers, clips, marqueurs de stream et coupures pub.",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    },
+    {
+      "id": "com.osc.spotify",
+      "name": "Spotify",
+      "version": "1.0.0",
+      "author": "OpenStream Control",
+      "category": "Multimédia",
+      "icon": "SP",
+      "description": "Contrôle Spotify (Play/Pause, Suivant/Précédent, Like, volume encodeur) et affiche la piste avec barre de progression.",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    },
+    {
+      "id": "com.osc.proxmox",
+      "name": "Proxmox VE",
+      "version": "1.0.0",
+      "author": "OpenStream Control",
+      "category": "Homelab",
+      "icon": "PX",
+      "description": "Supervision CPU/RAM nœud & VM/LXC Proxmox VE + contrôle d'alimentation Start/Stop/Reboot.",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    },
+    {
+      "id": "com.osc.uptimekuma",
+      "name": "Uptime Kuma",
+      "version": "1.0.0",
+      "author": "OpenStream Control",
+      "category": "Homelab",
+      "icon": "UK",
+      "description": "Surveillance en direct de vos services Uptime Kuma (nombre UP/Total, latence ms).",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    },
+    {
+      "id": "com.osc.weather",
+      "name": "Météo Live",
+      "version": "1.0.0",
+      "author": "OpenStream Control",
+      "category": "Utilitaires",
+      "icon": "MT",
+      "description": "Température, condition météo et humidité en temps réel via Open-Meteo (gratuit, sans clé API).",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    },
+    {
+      "id": "com.osc.webhook",
+      "name": "Webhook / HTTP",
+      "version": "1.0.0",
+      "author": "OpenStream Control",
+      "category": "Utilitaires",
+      "icon": "WH",
+      "description": "Envoi de requêtes HTTP GET/POST/PUT personnalisées (Home Assistant, n8n, IFTTT...) avec statut & latence.",
+      "downloadUrl": "",
+      "sha256": "",
+      "bundled": true
+    }
+  ]
+}

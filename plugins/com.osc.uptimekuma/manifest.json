@@ -1,0 +1,37 @@
+{
+  "id": "com.osc.uptimekuma",
+  "name": "Uptime Kuma",
+  "version": "1.0.0",
+  "author": "OpenStream Control",
+  "description": "Surveille une page de statut Uptime Kuma en temps réel (services UP/DOWN et latence) sur l'écran LCD du Stream 200 XLR.",
+  "icon": "UK",
+  "runtime": "native",
+  "entry": "osc-plugin-uptimekuma.exe",
+  "settings": [
+    { "key": "baseUrl", "label": "URL Uptime Kuma (ex. http://192.168.1.10:3001)", "type": "text", "default": "" },
+    { "key": "slug",    "label": "Slug Status Page (ex. default)",                 "type": "text", "default": "default" }
+  ],
+  "actions": [
+    {
+      "id": "refresh",
+      "name": "Actualiser Uptime Kuma",
+      "description": "Force une vérification immédiate de tous les moniteurs Uptime Kuma.",
+      "target": "button",
+      "params": []
+    }
+  ],
+  "widgets": [
+    {
+      "id": "status_summary",
+      "name": "Statut Services",
+      "description": "Affiche le nombre de services UP/Total d'une page de statut Uptime Kuma.",
+      "defaultWidth": 1,
+      "defaultHeight": 1,
+      "requiresSettings": ["baseUrl"],
+      "params": [
+        { "key": "title",      "label": "Titre du tile",          "type": "text",   "default": "UPTIME" },
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "30" }
+      ]
+    }
+  ]
+}
