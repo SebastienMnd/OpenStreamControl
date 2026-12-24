@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-24",
+  "themes": [
+    {
+      "id": "cyberpunk",
+      "name": "Cyberpunk Neon",
+      "author": "OpenStream Control",
+      "version": "1.0.0",
+      "description": "Contraste sombre profond avec accents cyan électrique et magenta néon.",
+      "colors": {
+        "bg": "#0A0716",
+        "card": "#15102B",
+        "accent": "#FF2A85",
+        "accent2": "#00F0FF",
+        "text": "#F5F3FF"
+      }
+    },
+    {
+      "id": "crimson",
+      "name": "Crimson Studio",
+      "author": "OpenStream Control",
+      "version": "1.0.0",
+      "description": "Noir mat studio relevé par un rouge broadcast sobre et chaleureux.",
+      "colors": {
+        "bg": "#0E0A0C",
+        "card": "#1A1215",
+        "accent": "#E11D48",
+        "accent2": "#FB7185",
+        "text": "#FFF1F2"
+      }
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean Deep",
+      "author": "OpenStream Control",
+      "version": "1.0.0",
+      "description": "Bleu abyssal reposant pour les sessions de stream nocturnes.",
+      "colors": {
+        "bg": "#07131E",
+        "card": "#0E2235",
+        "accent": "#0284C7",
+        "accent2": "#38BDF8",
+        "text": "#F0F9FF"
+      }
+    },
+    {
+      "id": "sakura",
+      "name": "Sakura Soft",
+      "author": "OpenStream Control",
+      "version": "1.0.0",
+      "description": "Palette sombre prune douce et rose pastel très lisible sur l'écran LCD.",
+      "colors": {
+        "bg": "#140D18",
+        "card": "#211628",
+        "accent": "#EC4899",
+        "accent2": "#F9A8D4",
+        "text": "#FDF2F8"
+      }
+    }
+  ]
+}

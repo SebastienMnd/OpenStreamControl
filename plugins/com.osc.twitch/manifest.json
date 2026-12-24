@@ -1,0 +1,83 @@
+{
+  "id": "com.osc.twitch",
+  "name": "Twitch",
+  "version": "1.1.0",
+  "author": "OpenStream Control",
+  "description": "Affiche le tchat Twitch en direct (sans OAuth requis), les viewers, les followers, et crée des clips, marqueurs ou pubs en un clic.",
+  "icon": "TW",
+  "runtime": "native",
+  "entry": "osc-plugin-twitch.exe",
+  "settings": [
+    { "key": "channel",       "label": "Nom de chaîne Twitch",           "type": "text",     "default": "", "placeholder": "ex. kamet0, gotaga..." },
+    { "key": "clientId",      "label": "Twitch Client-ID (API / OAuth)", "type": "text",     "default": "" },
+    { "key": "accessToken",   "label": "OAuth Access Token",             "type": "password", "default": "" },
+    { "key": "broadcasterId", "label": "Broadcaster ID",                 "type": "text",     "default": "" }
+  ],
+  "actions": [
+    {
+      "id": "create_marker",
+      "name": "Créer un marqueur de stream",
+      "description": "Ajoute un marqueur temporel sur la VOD Twitch en cours pour retrouver un moment au montage.",
+      "target": "button",
+      "requiresSettings": ["clientId", "accessToken", "broadcasterId"],
+      "params": [
+        { "key": "description", "label": "Note du marqueur", "type": "text", "default": "Moment fort" }
+      ]
+    },
+    {
+      "id": "create_clip",
+      "name": "Créer un Clip Twitch",
+      "description": "Crée instantanément un clip Twitch des dernières secondes du live.",
+      "target": "button",
+      "requiresSettings": ["clientId", "accessToken", "broadcasterId"],
+      "params": []
+    },
+    {
+      "id": "run_ad",
+      "name": "Lancer une pub Twitch",
+      "description": "Déclenche une coupure publicitaire Twitch (30s, 60s ou 90s).",
+      "target": "button",
+      "requiresSettings": ["clientId", "accessToken", "broadcasterId"],
+      "params": [
+        { "key": "length", "label": "Durée (sec)", "type": "select", "default": "60", "options": ["30", "60", "90", "120", "180"] }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "live_chat",
+      "name": "Tchat Twitch en direct",
+      "description": "Affiche en temps réel les derniers messages du tchat Twitch (taille minimale 2×2, fonctionne sans clé OAuth).",
+      "minWidth": 2,
+      "minHeight": 2,
+      "defaultWidth": 2,
+      "defaultHeight": 2,
+      "requiresSettings": ["channel"],
+      "params": [
+        { "key": "channel", "label": "Chaîne (optionnel, sinon globale)", "type": "text", "default": "", "placeholder": "Laisser vide pour la chaîne globale" }
+      ]
+    },
+    {
+      "id": "stream_info",
+      "name": "Viewers & Live Twitch",
+      "description": "Affiche l'état LIVE/OFFLINE, le nombre de viewers actuels et la catégorie de la chaîne.",
+      "defaultWidth": 2,
+      "defaultHeight": 1,
+      "requiresSettings": ["clientId", "accessToken", "channel"],
+      "params": [
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "20" }
+      ]
+    },
+    {
+      "id": "follower_count",
+      "name": "Followers Twitch",
+      "description": "Affiche le nombre total de followers de la chaîne Twitch en direct.",
+      "defaultWidth": 1,
+      "defaultHeight": 1,
+      "requiresSettings": ["clientId", "accessToken", "broadcasterId"],
+      "params": [
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "60" }
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 #include "hsm/types.hpp"
 #include "osc/config.hpp"
 #include "osc/lcd_theme.hpp"
+#include "osc/plugin_manager.hpp"
 #include "osc/system_monitor.hpp"
 
 #include <cstdint>
@@ -40,6 +41,8 @@ struct LiveTileData {
     bool micLimiterEnabled = true;
     // Optional plugin/custom tile content: tile uid -> {mainValue, subtitle}
     std::map<std::string, std::pair<std::string, std::string>> customText;
+    // Structured JSON-RPC 2.0 plugin tile states: tile uid -> PluginTileState
+    std::map<std::string, PluginTileState> pluginTiles;
 };
 
 /// 480x272 Blend2D compositor for the 4x3 (max 12 Tiles) Stream 200 XLR LCD.

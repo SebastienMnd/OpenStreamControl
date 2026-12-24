@@ -265,6 +265,22 @@
     color: var(--accent);
   }
   .acc-app-icon svg { width: 16px; height: 16px; }
+  .acc-plugin-gear {
+    margin-left: auto;
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .acc-plugin-gear:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
   .acc-plugin-dot {
     margin-left: auto;
     width: 6px;
@@ -2072,6 +2088,62 @@
     color: var(--accent);
   }
 
+  /* Palette hover tooltip */
+  .palette-tooltip {
+    position: fixed;
+    z-index: 250;
+    max-width: 240px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .42);
+    color: var(--text);
+    font-size: 11.5px;
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(3px);
+    transition: opacity .14s ease, transform .14s ease;
+  }
+  .palette-tooltip.show { opacity: 1; transform: translateY(0); }
+  .palette-tooltip .pt-head { font-weight: 700; font-size: 12px; margin-bottom: 3px; color: var(--text); }
+  .palette-tooltip .pt-desc { color: var(--text-muted); }
+
+  .palette-item.is-locked {
+    opacity: .46;
+    cursor: pointer;
+  }
+  .palette-item.is-locked:hover {
+    opacity: .75;
+    border-color: var(--warn);
+  }
+  .palette-tooltip .pt-req {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border);
+    color: var(--warn);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tile-chat-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 4px;
+    overflow: hidden;
+    flex: 1;
+    justify-content: flex-end;
+    font-size: 10.5px;
+    line-height: 1.28;
+  }
+  .tile-chat-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--lcd-text);
+  }
+
   /* Toast feedback */
   .toast {
     position: fixed;
@@ -2560,12 +2632,15 @@
         <div class="field-row">
           <div style="display:flex;gap:6px">
             <button class="btn-primary" id="plTabInstalled">Installés</button>
-            <button class="btn-ghost" id="plTabStore">GitHub</button>
+            <button class="btn-ghost" id="plTabStore">SDK & Catalogue</button>
           </div>
-          <button class="btn-ghost" id="sideloadBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Charger local
-          </button>
+          <div style="display:flex;gap:6px">
+            <button class="btn-ghost" id="reloadPluginsBtn" title="Rescanner le dossier plugins">Recharger</button>
+            <button class="btn-ghost" id="sideloadBtn" title="Ouvrir le dossier plugins dans l'Explorateur">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Dossier plugins
+            </button>
+          </div>
         </div>
         <div class="plugin-list" id="pluginList"></div>
       </div>
@@ -2615,6 +2690,24 @@
   </div>
 </div>
 
+<!-- ======================== PLUGIN GLOBAL SETTINGS MODAL ======================== -->
+<div class="modal-backdrop" id="pluginSettingsModal" style="z-index:68" aria-hidden="true">
+  <div class="confirm-modal" style="width:min(460px,92vw);max-width:460px;padding:20px 22px" role="dialog" aria-labelledby="plSetTitle">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="confirm-title" id="plSetTitle" style="margin:0">Paramètres du plugin</div>
+      <button class="btn-icon" id="plSetCloseBtn" aria-label="Fermer" style="width:28px;height:28px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <p id="plSetDesc" style="margin:0 0 14px;font-size:12px;color:var(--text-muted);line-height:1.45"></p>
+    <div id="plSetFields" style="display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow-y:auto;padding-right:2px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)">
+      <button class="btn-ghost" id="plSetCancelBtn">Annuler</button>
+      <button class="btn-primary" id="plSetSaveBtn">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 <!-- ======================== CONFIRMATION MODAL ======================== -->
 <div class="modal-backdrop" id="confirmModal" style="z-index:70">
   <div class="confirm-modal" role="alertdialog" aria-modal="true">
@@ -2649,6 +2742,7 @@
   </div>
 </div>
 
+<div class="palette-tooltip" id="paletteTooltip" role="tooltip"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -2744,84 +2838,83 @@ function renderAppLogo24(app) {
 /* ======================== CATALOGS (ACTIONS & DISPLAYS) ======================== */
 const ACTION_CATALOG = [
   {
-    app: "Mixeur", icon: "mixer", plugin: false, open: true,
+    app: "Mixeur", icon: "mixer", plugin: false, open: false,
     items: [
-      { id: "mix_channel", label: "Volume canal",       target: "encoder", icon: "mixer",  defaults: { source: "Music",      clickAction: "mute" } },
-      { id: "mix_input",   label: "Volume entrée",      target: "encoder", icon: "mic",    defaults: { source: "Microphone", clickAction: "mute" } },
-      { id: "mix_app",     label: "Volume application", target: "encoder", icon: "mixer",  defaults: { appId:  "spotify",    clickAction: "mute" } },
-      { id: "output_mute", label: "Mute",               target: "button",  icon: "mute",   defaults: { target: "line_out" } },
-      { id: "mix_preset",  label: "Mix instantané",     target: "button",  icon: "layers", defaults: { snapshot: "" } },
-      { id: "mic_preset",  label: "Preset micro",       target: "button",  icon: "mic",    defaults: { presetId: "next" } }
+      { id: "mix_channel", label: "Volume canal",       target: "encoder", icon: "mixer",  desc: "Règle le volume et le mute d'un canal audio virtuel (Game, Chat, Music, System, Aux) sur Creator, Audience ou les deux.", defaults: { source: "Music",      clickAction: "mute" } },
+      { id: "mix_input",   label: "Volume entrée",      target: "encoder", icon: "mic",    desc: "Contrôle le volume et le mute d'une entrée matérielle (Microphone XLR, Line-In ou Optique) sur Creator, Audience ou les deux.", defaults: { source: "Microphone", clickAction: "mute" } },
+      { id: "mix_app",     label: "Volume application", target: "encoder", icon: "mixer",  desc: "Contrôle directement le volume Windows d'une application spécifique (Spotify, Discord, navigateur, etc.).", defaults: { appId:  "spotify",    clickAction: "mute" } },
+      { id: "output_mute", label: "Mute",               target: "button",  icon: "mute",   desc: "Coupe ou rétablit instantanément le Microphone ou une sortie complète (Audience, Creator ou Line-Out).", defaults: { target: "line_out" } },
+      { id: "mix_preset",  label: "Mix instantané",     target: "button",  icon: "layers", desc: "Applique en un clic un instantané mémorisé de tous les volumes et mutes Creator & Audience.", defaults: { snapshot: "" } },
+      { id: "mic_preset",  label: "Preset micro",       target: "button",  icon: "mic",    desc: "Bascule vers un preset DSP micro précis ou passe au preset suivant (Voix Radio, Podcast, Neutre…).", defaults: { presetId: "next" } }
     ]
   },
   {
-    app: "Système & Outils", icon: "keyboard", plugin: false, open: true,
+    app: "Système & Outils", icon: "keyboard", plugin: false, open: false,
     items: [
-      { id: "sys_hotkey",       label: "Raccourci clavier",  target: "button",  icon: "keyboard", defaults: { combo: "Ctrl+Shift+M" } },
-      { id: "sys_launch",       label: "Lancer app",         target: "button",  icon: "app",      defaults: { path: "", args: "" } },
-      { id: "sys_multi",        label: "Multi-actions",      target: "button",  icon: "layers",   defaults: { steps: "[]" } },
-      { id: "sys_audio_device", label: "Périphérique audio", target: "button",  icon: "speaker",  defaults: { deviceId: "cycle", altDeviceId: "" } },
-      { id: "enc_scroll",       label: "Zoom / Défilement",  target: "encoder", icon: "scroll",   defaults: { source: "zoom", clickAction: "reset_zoom" } },
-      { id: "timer_ctrl",       label: "Chronomètre",        target: "button",  icon: "timer",    defaults: { action: "toggle" } }
+      { id: "sys_hotkey",       label: "Raccourci clavier",  target: "button",  icon: "keyboard", desc: "Simule une combinaison de touches clavier personnalisée (ex. Ctrl+Shift+M pour mute Discord).", defaults: { combo: "Ctrl+Shift+M" } },
+      { id: "sys_launch",       label: "Lancer app",         target: "button",  icon: "app",      desc: "Lance une application (.exe), un script (.bat / .ps1) ou ouvre une URL dans le navigateur.", defaults: { path: "", args: "" } },
+      { id: "sys_multi",        label: "Multi-actions",      target: "button",  icon: "layers",   desc: "Exécute une séquence de plusieurs actions enchaînées (raccourcis, délais, presets, médias…).", defaults: { steps: "[]" } },
+      { id: "sys_audio_device", label: "Périphérique audio", target: "button",  icon: "speaker",  desc: "Change le périphérique de lecture audio Windows par défaut (bascule entre 2 sorties ou cycle).", defaults: { deviceId: "cycle", altDeviceId: "" } },
+      { id: "enc_scroll",       label: "Zoom / Défilement",  target: "encoder", icon: "scroll",   desc: "Utilise un encodeur pour zoomer (Ctrl+Molette), faire défiler une page ou naviguer dans une timeline.", defaults: { source: "zoom", clickAction: "reset_zoom" } },
+      { id: "timer_ctrl",       label: "Chronomètre",        target: "button",  icon: "timer",    desc: "Démarre, met en pause ou réinitialise le chronomètre intégré affiché sur le contrôleur.", defaults: { action: "toggle" } }
     ]
   },
   {
-    app: "Navigation", icon: "nav", plugin: false, open: true,
+    app: "Navigation", icon: "nav", plugin: false, open: false,
     items: [
-      { id: "nav_next", label: "Page suivante",   target: "button", icon: "next", defaults: {} },
-      { id: "nav_prev", label: "Page précédente", target: "button", icon: "nav",  defaults: {} }
+      { id: "nav_next", label: "Page suivante",   target: "button", icon: "next", desc: "Passe à la page suivante de l'écran et des contrôles du Stream 200 XLR.", defaults: {} },
+      { id: "nav_prev", label: "Page précédente", target: "button", icon: "nav",  desc: "Revient à la page précédente de l'écran et des contrôles du Stream 200 XLR.", defaults: {} }
     ]
   },
   {
-    app: "Contrôleur", icon: "chip", plugin: false, open: true,
+    app: "Contrôleur", icon: "chip", plugin: false, open: false,
     items: [
-      { id: "bright_ctrl",    label: "Luminosité contrôleur", target: "encoder", icon: "sun",  defaults: { clickAction: "toggle_zero" } },
-      { id: "lcd_next_theme", label: "Thème LCD suivant",     target: "button",  icon: "bolt", defaults: {} }
+      { id: "bright_ctrl",    label: "Luminosité contrôleur", target: "encoder", icon: "sun",  desc: "Ajuste en temps réel la luminosité de l'écran LCD du Stream 200 XLR (clic pour éteindre / restaurer).", defaults: { clickAction: "toggle_zero" } },
+      { id: "lcd_next_theme", label: "Thème LCD suivant",     target: "button",  icon: "bolt", desc: "Change immédiatement le thème de couleurs affiché sur l'écran du contrôleur.", defaults: {} }
     ]
   },
   {
-    app: "Multimédia", icon: "media", plugin: false, open: true,
+    app: "Multimédia", icon: "media", plugin: false, open: false,
     items: [
-      { id: "media_prev", label: "Média précédent", target: "button", icon: "prev",      defaults: {} },
-      { id: "media_play", label: "Lecture / Pause", target: "button", icon: "media",     defaults: {} },
-      { id: "media_next", label: "Média suivant",   target: "button", icon: "nextMedia", defaults: {} }
+      { id: "media_prev", label: "Média précédent", target: "button", icon: "prev",      desc: "Revient à la piste audio ou vidéo précédente (Spotify, YouTube, VLC…).", defaults: {} },
+      { id: "media_play", label: "Lecture / Pause", target: "button", icon: "media",     desc: "Met en pause ou reprend la lecture du média en cours sur Windows.", defaults: {} },
+      { id: "media_next", label: "Média suivant",   target: "button", icon: "nextMedia", desc: "Passe à la piste audio ou vidéo suivante.", defaults: {} }
     ]
   }
 ];
 
 const DISPLAY_CATALOG = [
   {
-    app: "Mixeur audio", icon: "mixer", plugin: false, open: true,
+    app: "Mixeur audio", icon: "mixer", plugin: false, open: false,
     items: [
-      { id: "disp_vu",   label: "VU-mètre source", icon: "mixer", defaults: { source: "Microphone", mode: "both" } },
-      { id: "disp_mute", label: "État Mute",       icon: "mute",  defaults: { source: "Chat",       mode: "mute" } }
+      { id: "disp_vu",   label: "VU-mètre source", icon: "mixer", desc: "Affiche le niveau audio en temps réel, le pourcentage de volume et l'état mute d'une source (avec mode double bus Creator/Audience).", defaults: { source: "Microphone", mode: "both" } },
+      { id: "disp_mute", label: "État Mute",       icon: "mute",  desc: "Affiche l'état actif ou muet de 1 à 3 sources ou sorties audio (Micro, Chat, Game, Line-Out, Creator, Audience…).", defaults: { source: "Chat",       mode: "mute" } }
     ]
   },
   {
-    app: "Système & Outils", icon: "cpu", plugin: false, open: true,
+    app: "Système & Outils", icon: "cpu", plugin: false, open: false,
     items: [
-      { id: "disp_cpu_ram", label: "CPU / RAM",          icon: "cpu",   defaults: { mode: "both" } },
-      { id: "disp_gpu",     label: "GPU (Temp / Usage)", icon: "cpu",   defaults: { mode: "both" } },
-      { id: "disp_net",     label: "Débit réseau",       icon: "net",   defaults: { mode: "both" } },
-      { id: "disp_clock",   label: "Heure & Date",       icon: "clock", defaults: { mode: "both", showSeconds: false } },
-      { id: "disp_timer",   label: "Chronomètre",        icon: "timer", defaults: {} }
+      { id: "disp_cpu_ram", label: "CPU / RAM",          icon: "cpu",   desc: "Affiche l'utilisation en temps réel du processeur (CPU), de la mémoire (RAM) ou des deux.", defaults: { mode: "both" } },
+      { id: "disp_gpu",     label: "GPU (Temp / Usage)", icon: "cpu",   desc: "Affiche la charge (%) et la température (°C) de la carte graphique en direct.", defaults: { mode: "both" } },
+      { id: "disp_net",     label: "Débit réseau",       icon: "net",   desc: "Affiche le débit réseau instantané en téléchargement (Download), envoi (Upload) ou les deux.", defaults: { mode: "both" } },
+      { id: "disp_clock",   label: "Heure & Date",       icon: "clock", desc: "Affiche l'heure actuelle et/ou la date du jour sur l'écran du contrôleur.", defaults: { mode: "both", showSeconds: false } },
+      { id: "disp_timer",   label: "Chronomètre",        icon: "timer", desc: "Affiche le temps écoulé du chronomètre (piloté par l'action bouton Chronomètre).", defaults: {} }
     ]
   },
   {
-    app: "Contrôleur", icon: "chip", plugin: false, open: true,
+    app: "Contrôleur", icon: "chip", plugin: false, open: false,
     items: [
-      { id: "disp_bus",         label: "Creator / Audience",    icon: "chip",    defaults: {} },
-      { id: "disp_lineout",     label: "État Line-Out",         icon: "mute",    defaults: {} },
-      { id: "disp_lineout_src", label: "Source Line-Out",       icon: "routing", defaults: {} },
-      { id: "disp_brightness",  label: "Luminosité contrôleur", icon: "sun",     defaults: { showBar: true } },
-      { id: "disp_page",       label: "Indicateur de page",    icon: "page", defaults: {} },
-      { id: "disp_mic_preset", label: "Preset micro actif",    icon: "mic",  defaults: {} }
+      { id: "disp_bus",         label: "Creator / Audience",    icon: "chip",    desc: "Indique le bus d'écoute actuellement sélectionné sur le contrôleur (CREATOR ou AUDIENCE).", defaults: {} },
+      { id: "disp_lineout_src", label: "Source Line-Out",       icon: "routing", desc: "Affiche quelle source audio est routée vers la prise Line-Out arrière (Audience, Creator, Micro XLR ou Line-In).", defaults: {} },
+      { id: "disp_brightness",  label: "Luminosité contrôleur", icon: "sun",     desc: "Affiche le pourcentage de luminosité actuel de l'écran LCD avec sa jauge visuelle.", defaults: { showBar: true } },
+      { id: "disp_page",        label: "Indicateur de page",    icon: "page",    desc: "Affiche le numéro et le nom de la page active sur le contrôleur.", defaults: {} },
+      { id: "disp_mic_preset",  label: "Preset micro actif",    icon: "mic",     desc: "Affiche le preset DSP micro actuellement chargé ainsi que l'état Gate / Comp / Limiteur.", defaults: {} }
     ]
   },
   {
-    app: "Multimédia", icon: "media", plugin: false, open: true,
+    app: "Multimédia", icon: "media", plugin: false, open: false,
     items: [
-      { id: "disp_media", label: "Média en cours", icon: "media", defaults: { showArtist: true } }
+      { id: "disp_media", label: "Média en cours", icon: "media", desc: "Affiche le titre, l'artiste et l'état PLAY/PAUSE du média en cours de lecture sur Windows.", defaults: { showArtist: true } }
     ]
   }
 ];
@@ -2953,9 +3046,117 @@ function canPlaceTile(tiles, rect, ignoreUid = null) {
 }
 
 /* ======================== RENDER PALETTE ======================== */
+let livePluginTiles = {};
+const pluginGroupOpenState = {};
+
+function findPluginWidgetDecl(fullId) {
+  for (const p of (state.plugins || [])) {
+    const w = (p.widgets || []).find(x => x.fullId === fullId);
+    if (w) return { plugin: p, widget: w };
+  }
+  return null;
+}
+
+function findPluginActionDecl(fullId) {
+  for (const p of (state.plugins || [])) {
+    const a = (p.actions || []).find(x => x.fullId === fullId);
+    if (a) return { plugin: p, action: a };
+  }
+  return null;
+}
+
+function getTileMinSize(type) {
+  if (type && type.startsWith("plugin:")) {
+    const decl = findPluginWidgetDecl(type);
+    if (decl && decl.widget) {
+      return {
+        minW: Math.max(1, decl.widget.minWidth || 1),
+        minH: Math.max(1, decl.widget.minHeight || 1)
+      };
+    }
+  }
+  for (const g of DISPLAY_CATALOG) {
+    const it = g.items.find(x => x.id === type);
+    if (it) return { minW: Math.max(1, it.minW || 1), minH: Math.max(1, it.minH || 1) };
+  }
+  return { minW: 1, minH: 1 };
+}
+
+function getMissingPluginSettings(pluginObj, reqKeys) {
+  if (!pluginObj || !Array.isArray(reqKeys) || reqKeys.length === 0) return [];
+  const settings = pluginObj.settings || {};
+  const schema = pluginObj.settingsSchema || [];
+  const missing = [];
+  reqKeys.forEach(k => {
+    const v = settings[k];
+    if (v === undefined || v === null || String(v).trim() === "") {
+      const f = schema.find(x => x.key === k);
+      missing.push(f ? f.label : k);
+    }
+  });
+  return missing;
+}
+
 function renderPalette() {
   const list = $("#paletteList");
-  const catalog = state.mode === "action" ? ACTION_CATALOG : DISPLAY_CATALOG;
+  const baseCatalog = state.mode === "action" ? ACTION_CATALOG : DISPLAY_CATALOG;
+  const pluginGroups = [];
+
+  (state.plugins || []).forEach(p => {
+    if (!p.enabled) return;
+    if (state.mode === "action" && Array.isArray(p.actions) && p.actions.length) {
+      pluginGroups.push({
+        app: p.name,
+        icon: "bolt",
+        plugin: true,
+        pluginObj: p,
+        open: pluginGroupOpenState[p.id + ":a"] ?? false,
+        _stateKey: p.id + ":a",
+        items: p.actions.map(a => {
+          const defs = {};
+          (a.params || []).forEach(f => { defs[f.key] = f.default || ""; });
+          return {
+            id: a.fullId,
+            label: a.name,
+            icon: "bolt",
+            desc: a.description || `Action fournie par le plugin ${p.name}.`,
+            target: a.target === "encoder" ? "encoder" : "button",
+            requiresSettings: a.requiresSettings || [],
+            pluginObj: p,
+            defaults: defs
+          };
+        })
+      });
+    } else if (state.mode !== "action" && Array.isArray(p.widgets) && p.widgets.length) {
+      pluginGroups.push({
+        app: p.name,
+        icon: "bolt",
+        plugin: true,
+        pluginObj: p,
+        open: pluginGroupOpenState[p.id + ":d"] ?? false,
+        _stateKey: p.id + ":d",
+        items: p.widgets.map(w => {
+          const defs = {};
+          (w.params || []).forEach(f => { defs[f.key] = f.default || ""; });
+          return {
+            id: w.fullId,
+            label: w.name,
+            icon: "bolt",
+            desc: w.description || `Affichage LCD fourni par le plugin ${p.name}.`,
+            defaultW: Math.max(w.minWidth || 1, w.defaultWidth || 1),
+            defaultH: Math.max(w.minHeight || 1, w.defaultHeight || 1),
+            minW: w.minWidth || 1,
+            minH: w.minHeight || 1,
+            requiresSettings: w.requiresSettings || [],
+            pluginObj: p,
+            defaults: defs
+          };
+        })
+      });
+    }
+  });
+
+  const catalog = [...baseCatalog, ...pluginGroups];
   list.innerHTML = "";
 
   catalog.forEach((group, gi) => {
@@ -2964,28 +3165,49 @@ function renderPalette() {
 
     const head = document.createElement("button");
     head.className = "acc-header";
+    const hasPluginSettings = group.plugin && group.pluginObj && Array.isArray(group.pluginObj.settingsSchema) && group.pluginObj.settingsSchema.length > 0;
     head.innerHTML = `
       <span class="acc-chevron">${ICO.chevron}</span>
       <span class="acc-app-icon">${ICO[group.icon] || ICO.chip}</span>
       <span>${group.app}</span>
-      ${group.plugin ? `<span class="acc-plugin-dot" title="Plugin"></span>` : ""}
+      ${hasPluginSettings
+        ? `<span class="acc-plugin-gear" role="button" tabindex="0" title="Paramètres globaux de ${group.app}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>`
+        : (group.plugin ? `<span class="acc-plugin-dot" title="Plugin JSON-RPC"></span>` : "")}
     `;
-    head.onclick = () => { group.open = !group.open; wrap.classList.toggle("open"); };
+    head.onclick = () => {
+      group.open = !group.open;
+      if (group._stateKey) pluginGroupOpenState[group._stateKey] = group.open;
+      wrap.classList.toggle("open");
+    };
+    if (hasPluginSettings) {
+      const gearBtn = head.querySelector(".acc-plugin-gear");
+      gearBtn.onclick = (e) => {
+        e.stopPropagation();
+        openPluginSettingsModal(group.pluginObj);
+      };
+    }
     wrap.appendChild(head);
 
     const body = document.createElement("div");
     body.className = "acc-body";
 
     group.items.forEach(item => {
+      const missingReq = item.pluginObj ? getMissingPluginSettings(item.pluginObj, item.requiresSettings) : [];
+      const isLocked = missingReq.length > 0;
       const row = document.createElement("div");
-      row.className = "palette-item";
-      row.draggable = true;
-      const tagIco = state.mode === "action"
-        ? (item.target === "encoder" ? ICO.encoderTag : ICO.buttonTag)
-        : ICO.tileTag;
-      const tagTitle = state.mode === "action"
-        ? (item.target === "encoder" ? "Encodeur" : "Bouton")
-        : "Tile LCD";
+      row.className = "palette-item" + (isLocked ? " is-locked" : "");
+      row.draggable = !isLocked;
+      const lockSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+      const tagIco = isLocked
+        ? lockSvg
+        : (state.mode === "action"
+            ? (item.target === "encoder" ? ICO.encoderTag : ICO.buttonTag)
+            : ICO.tileTag);
+      const tagTitle = isLocked
+        ? `Configuration requise : ${missingReq.join(", ")}`
+        : (state.mode === "action"
+            ? (item.target === "encoder" ? "Encodeur" : "Bouton")
+            : (item.minW > 1 || item.minH > 1 ? `Tile LCD (min ${item.minW}×${item.minH})` : "Tile LCD"));
 
       row.innerHTML = `
         <span class="item-ico">${ICO[item.icon] || ICO.bolt}</span>
@@ -2993,18 +3215,29 @@ function renderPalette() {
         <span class="type-tag" title="${tagTitle}">${tagIco}</span>
       `;
 
-      row.addEventListener("dragstart", (e) => {
-        dragPayload = state.mode === "action"
-          ? { kind: "action", target: item.target, def: item }
-          : { kind: "display", def: item };
-        e.dataTransfer.effectAllowed = "copy";
-        $("#stage").classList.add(
-          state.mode === "action"
-            ? (item.target === "encoder" ? "drag-encoder" : "drag-button")
-            : "drag-tile"
-        );
-      });
-      row.addEventListener("dragend", clearDragState);
+      const reqNote = isLocked ? `Configuration requise : ${missingReq.join(", ")} (cliquer pour configurer)` : "";
+      row.addEventListener("mouseenter", () => showPaletteTooltip(row, item.label, item.desc, reqNote));
+      row.addEventListener("mouseleave", hidePaletteTooltip);
+      if (isLocked) {
+        row.addEventListener("click", () => {
+          hidePaletteTooltip();
+          if (item.pluginObj) openPluginSettingsModal(item.pluginObj);
+        });
+      } else {
+        row.addEventListener("dragstart", (e) => {
+          hidePaletteTooltip();
+          dragPayload = state.mode === "action"
+            ? { kind: "action", target: item.target, def: item }
+            : { kind: "display", def: item };
+          e.dataTransfer.effectAllowed = "copy";
+          $("#stage").classList.add(
+            state.mode === "action"
+              ? (item.target === "encoder" ? "drag-encoder" : "drag-button")
+              : "drag-tile"
+          );
+        });
+        row.addEventListener("dragend", clearDragState);
+      }
       body.appendChild(row);
     });
 
@@ -3012,6 +3245,86 @@ function renderPalette() {
     list.appendChild(wrap);
   });
 }
+
+let _ptTimer = null;
+function showPaletteTooltip(anchorEl, title, desc, reqNote = "") {
+  clearTimeout(_ptTimer);
+  const tip = $("#paletteTooltip");
+  if (!tip || (!desc && !reqNote)) return;
+  _ptTimer = setTimeout(() => {
+    tip.innerHTML = `<div class="pt-head">${title}</div>`
+      + (desc ? `<div class="pt-desc">${desc}</div>` : "")
+      + (reqNote ? `<div class="pt-req">${reqNote}</div>` : "");
+    const r = anchorEl.getBoundingClientRect();
+    const left = Math.min(window.innerWidth - 256, r.right + 10);
+    const top = Math.max(12, Math.min(window.innerHeight - 120, r.top - 4));
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+    tip.classList.add("show");
+  }, 260);
+}
+function hidePaletteTooltip() {
+  clearTimeout(_ptTimer);
+  const tip = $("#paletteTooltip");
+  if (tip) tip.classList.remove("show");
+}
+
+let activePluginSettingsObj = null;
+let activePluginSettingsDraft = {};
+
+function closePluginSettingsModal() {
+  const modal = $("#pluginSettingsModal");
+  if (modal) modal.classList.remove("open");
+  activePluginSettingsObj = null;
+}
+
+function openPluginSettingsModal(pluginObj) {
+  if (!pluginObj) return;
+  activePluginSettingsObj = pluginObj;
+  activePluginSettingsDraft = { ...(pluginObj.settings || {}) };
+
+  $("#plSetTitle").textContent = `Paramètres · ${pluginObj.name}`;
+  $("#plSetDesc").textContent = pluginObj.description || "Configuration globale partagée par toutes les actions et affichages de ce plugin.";
+
+  const box = $("#plSetFields");
+  box.innerHTML = "";
+  (pluginObj.settingsSchema || []).forEach(f => {
+    const val = activePluginSettingsDraft[f.key] !== undefined ? activePluginSettingsDraft[f.key] : (f.default || "");
+    const fd = document.createElement("div");
+    fd.className = "field";
+    fd.style.margin = "0";
+    if (f.type === "select" && Array.isArray(f.options)) {
+      fd.innerHTML = `<label>${f.label}</label><select>${f.options.map(o => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+      fd.querySelector("select").onchange = (e) => { activePluginSettingsDraft[f.key] = e.target.value; };
+    } else {
+      fd.innerHTML = `<label>${f.label}</label><input type="${f.type === "password" ? "password" : f.type === "number" ? "number" : "text"}" value="${String(val).replace(/"/g, "&quot;")}" placeholder="${f.placeholder || ""}" />`;
+      fd.querySelector("input").oninput = (e) => { activePluginSettingsDraft[f.key] = e.target.value; };
+    }
+    box.appendChild(fd);
+  });
+
+  $("#pluginSettingsModal").classList.add("open");
+}
+
+$("#plSetCloseBtn").onclick = closePluginSettingsModal;
+$("#plSetCancelBtn").onclick = closePluginSettingsModal;
+$("#pluginSettingsModal").addEventListener("click", (e) => {
+  if (e.target.id === "pluginSettingsModal") closePluginSettingsModal();
+});
+$("#plSetSaveBtn").onclick = () => {
+  if (!activePluginSettingsObj) return;
+  activePluginSettingsObj.settings = { ...activePluginSettingsDraft };
+  if (IS_NATIVE) {
+    sendNative({
+      cmd: "setPluginSettings",
+      pluginId: activePluginSettingsObj.id,
+      settings: activePluginSettingsDraft
+    });
+  }
+  toast(`Paramètres de ${activePluginSettingsObj.name} enregistrés`);
+  renderPalette();
+  closePluginSettingsModal();
+};
 
 function clearDragState() {
   dragPayload = null;
@@ -3429,6 +3742,38 @@ function renderTileInner(t) {
       <div class="tile-sub" data-mic-preset-flags style="color:var(--lcd-accent2);font-size:10px">${flags}</div>
     `;
   }
+  if (t.type && t.type.startsWith("plugin:")) {
+    const ps = livePluginTiles[t.uid] || {};
+    const decl = findPluginWidgetDecl(t.type);
+    const title = ps.title || (decl ? decl.widget.name : t.type.split(":").pop());
+    const val = ps.value || "--";
+    const sub = ps.subtitle || (decl ? decl.plugin.name : "Plugin");
+    const badge = ps.badge || "";
+    const accent = ps.accent || "var(--lcd-accent2)";
+    const prog = typeof ps.progress === "number" ? ps.progress : -1;
+    const lines = Array.isArray(ps.lines) ? ps.lines : [];
+    const formatChatLine = (ln) => {
+      const idx = ln.indexOf(": ");
+      if (idx > 0 && idx < 22) {
+        const u = ln.slice(0, idx + 1).replace(/</g, "&lt;");
+        const m = ln.slice(idx + 1).replace(/</g, "&lt;");
+        return `<div class="tile-chat-line"><strong style="color:${accent}">${u}</strong>${m}</div>`;
+      }
+      return `<div class="tile-chat-line">${ln.replace(/</g, "&lt;")}</div>`;
+    };
+    return `
+      <div class="tile-top">
+        <span class="tile-label" data-pt-title="${t.uid}">${ICO.bolt} ${title}</span>
+        ${badge ? `<span class="pill-badge on" data-pt-badge="${t.uid}" style="color:${accent}">${badge}</span>` : `<span class="pill-badge" data-pt-badge="${t.uid}" style="display:none"></span>`}
+      </div>
+      <div class="tile-chat-feed" data-pt-lines="${t.uid}" style="display:${lines.length ? "flex" : "none"}">${lines.slice(-5).map(formatChatLine).join("")}</div>
+      <div class="tile-val" data-pt-val="${t.uid}" style="font-size:${t.h >= 2 ? 17 : 14}px;display:${lines.length ? "none" : ""}">${val}</div>
+      <div class="tile-sub" data-pt-sub="${t.uid}" style="color:${accent};font-size:10.5px;display:${lines.length ? "none" : ""}">${sub}</div>
+      <div class="vu-track" data-pt-barwrap="${t.uid}" style="height:5px;margin-top:4px;display:${!lines.length && prog >= 0 ? "block" : "none"}">
+        <div class="vu-fill" data-pt-bar="${t.uid}" style="width:${Math.max(0, Math.min(100, Math.round(prog * 100)))}%;background:${accent}"></div>
+      </div>
+    `;
+  }
   return `<div class="tile-label">Widget</div>`;
 }
 
@@ -3458,12 +3803,18 @@ function renderLcd() {
         if (!dragPayload) return;
 
         if (dragPayload.kind === "display") {
-          if (!canPlaceTile(page.tiles, { c, r, w: 1, h: 1 })) {
-            toast("Case occupée");
+          const minW = Math.max(1, dragPayload.def.minW || 1);
+          const minH = Math.max(1, dragPayload.def.minH || 1);
+          const w = Math.max(minW, dragPayload.def.defaultW || 1);
+          const h = Math.max(minH, dragPayload.def.defaultH || 1);
+          const placeC = Math.min(c, 4 - w);
+          const placeR = Math.min(r, 3 - h);
+          if (!canPlaceTile(page.tiles, { c: placeC, r: placeR, w, h })) {
+            toast(minW > 1 || minH > 1 ? `Espace insuffisant (taille minimale ${minW}×${minH})` : "Case occupée");
             return clearDragState();
           }
           const uid = "t" + Date.now();
-          page.tiles.push({ uid, type: dragPayload.def.id, c, r, w: 1, h: 1, cfg: structuredClone(dragPayload.def.defaults) });
+          page.tiles.push({ uid, type: dragPayload.def.id, c: placeC, r: placeR, w, h, cfg: structuredClone(dragPayload.def.defaults) });
           selection = { kind: "tile", uid };
           clearDragState();
           renderAll();
@@ -3521,6 +3872,17 @@ function renderLcd() {
         e.preventDefault();
         e.stopPropagation();
         el.classList.remove("drag-over");
+        const minW = Math.max(1, dragPayload.def.minW || 1);
+        const minH = Math.max(1, dragPayload.def.minH || 1);
+        const needW = Math.max(t.w, minW);
+        const needH = Math.max(t.h, minH);
+        const nextC = Math.min(t.c, 4 - needW);
+        const nextR = Math.min(t.r, 3 - needH);
+        if (!canPlaceTile(page.tiles, { c: nextC, r: nextR, w: needW, h: needH }, t.uid)) {
+          toast(`Taille minimale requise : ${minW}×${minH}`);
+          return clearDragState();
+        }
+        t.c = nextC; t.r = nextR; t.w = needW; t.h = needH;
         t.type = dragPayload.def.id;
         t.cfg = structuredClone(dragPayload.def.defaults);
         selection = { kind: "tile", uid: t.uid };
@@ -3560,11 +3922,12 @@ function renderLcd() {
       const cellW = gridRect.width / 4;
       const cellH = gridRect.height / 3;
 
+      const { minW, minH } = getTileMinSize(t.type);
       const onMove = (ev) => {
         const targetCol = Math.min(3, Math.max(t.c, Math.floor((ev.clientX - gridRect.left) / cellW)));
         const targetRow = Math.min(2, Math.max(t.r, Math.floor((ev.clientY - gridRect.top) / cellH)));
-        const nw = Math.max(1, targetCol - t.c + 1);
-        const nh = Math.max(1, targetRow - t.r + 1);
+        const nw = Math.max(minW, targetCol - t.c + 1);
+        const nh = Math.max(minH, targetRow - t.r + 1);
         if ((nw !== t.w || nh !== t.h) && canPlaceTile(page.tiles, { c: t.c, r: t.r, w: nw, h: nh }, t.uid)) {
           t.w = nw; t.h = nh;
           el.style.gridColumn = `${t.c + 1} / span ${t.w}`;
@@ -3996,7 +4359,19 @@ function renderInspector() {
     }
 
     foot.innerHTML = `<button class="btn-danger" id="delSelBtn">${ICO.trash} Supprimer</button>`;
-    $("#delSelBtn").onclick = () => { page.encoders[selection.idx] = null; selection = null; renderAll(); };
+    $("#delSelBtn").onclick = () => {
+      askConfirm({
+        title: "Supprimer l'action d'encodeur ?",
+        message: `L'encodeur ${selection.idx + 1} ne sera plus assigné sur cette page.`,
+        confirmLabel: "Supprimer",
+        onConfirm: () => {
+          page.encoders[selection.idx] = null;
+          selection = null;
+          renderAll();
+          toast("Action d'encodeur supprimée");
+        }
+      });
+    };
   }
 
   else if (selection.kind === "button") {
@@ -4013,15 +4388,27 @@ function renderInspector() {
 
     let extraHtml = "";
     if (isOutputMute) {
+      const curBus = (act.cfg && act.cfg.bus) ? act.cfg.bus : "auto";
       extraHtml = `
         <div class="field">
-          <label>Canal de sortie</label>
+          <label>Cible à rendre muette</label>
           <select id="iMuteTarget">
-            <option value="audience" ${curTarget === "audience" ? "selected" : ""}>Audience</option>
-            <option value="creator"  ${curTarget === "creator"  ? "selected" : ""}>Creator</option>
-            <option value="line_out" ${curTarget === "line_out" ? "selected" : ""}>Line-Out</option>
+            <option value="microphone" ${curTarget === "microphone" ? "selected" : ""}>Microphone</option>
+            <option value="audience"   ${curTarget === "audience"   ? "selected" : ""}>Sortie Audience</option>
+            <option value="creator"    ${curTarget === "creator"    ? "selected" : ""}>Sortie Creator</option>
+            <option value="line_out"   ${curTarget === "line_out"   ? "selected" : ""}>Sortie Line-Out</option>
           </select>
-        </div>`;
+        </div>
+        ${curTarget === "microphone" ? `
+        <div class="field">
+          <label>Bus de sortie</label>
+          <select id="iMuteBus">
+            <option value="auto"     ${curBus === "auto"     ? "selected" : ""}>Sortie en cours (Creator / Audience)</option>
+            <option value="creator"  ${curBus === "creator"  ? "selected" : ""}>Creator uniquement</option>
+            <option value="audience" ${curBus === "audience" ? "selected" : ""}>Audience uniquement</option>
+            <option value="both"     ${curBus === "both"     ? "selected" : ""}>Les deux (Creator + Audience)</option>
+          </select>
+        </div>` : ""}`;
     } else if (act.actionId === "sys_hotkey") {
       extraHtml = `
         <div class="field">
@@ -4139,7 +4526,10 @@ function renderInspector() {
     `;
     $("#iBtnLabel").oninput = (e) => { act.label = e.target.value || "Action"; $("#inspTitle").textContent = act.label; renderButtons(); pushConfigToNative(); };
     if ($("#iMuteTarget")) {
-      $("#iMuteTarget").onchange = (e) => { act.actionId = "output_mute"; act.cfg.target = e.target.value; pushConfigToNative(); };
+      $("#iMuteTarget").onchange = (e) => { act.actionId = "output_mute"; act.cfg.target = e.target.value; renderInspector(); pushConfigToNative(); };
+    }
+    if ($("#iMuteBus")) {
+      $("#iMuteBus").onchange = (e) => { act.cfg.bus = e.target.value; pushConfigToNative(); };
     }
     if ($("#iHotkeyCombo")) {
       $("#iHotkeyCombo").oninput = (e) => { act.cfg.combo = e.target.value; pushConfigToNative(); };
@@ -4197,6 +4587,26 @@ function renderInspector() {
     if ($("#iTimerAction")) {
       $("#iTimerAction").onchange = (e) => { act.cfg.action = e.target.value; pushConfigToNative(); };
     }
+    if (act.actionId && act.actionId.startsWith("plugin:")) {
+      const decl = findPluginActionDecl(act.actionId);
+      if (decl && Array.isArray(decl.action.params) && decl.action.params.length) {
+        const dynWrap = document.createElement("div");
+        decl.action.params.forEach(f => {
+          const val = (act.cfg && act.cfg[f.key] !== undefined) ? act.cfg[f.key] : (f.default || "");
+          const fd = document.createElement("div");
+          fd.className = "field";
+          if (f.type === "select" && Array.isArray(f.options)) {
+            fd.innerHTML = `<label>${f.label}</label><select data-pk="${f.key}">${f.options.map(o => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+            fd.querySelector("select").onchange = (e) => { if (!act.cfg) act.cfg = {}; act.cfg[f.key] = e.target.value; pushConfigToNative(); };
+          } else {
+            fd.innerHTML = `<label>${f.label}</label><input type="${f.type === "password" ? "password" : f.type === "number" ? "number" : "text"}" value="${String(val).replace(/"/g, "&quot;")}" placeholder="${f.placeholder || ""}" />`;
+            fd.querySelector("input").oninput = (e) => { if (!act.cfg) act.cfg = {}; act.cfg[f.key] = e.target.value; pushConfigToNative(); };
+          }
+          dynWrap.appendChild(fd);
+        });
+        body.appendChild(dynWrap);
+      }
+    }
     if ($("#iMultiAddBtn")) {
       const saveSteps = (arr) => { act.cfg.steps = JSON.stringify(arr); pushConfigToNative(); renderInspector(); };
       body.querySelectorAll("[data-rm-step]").forEach(b => {
@@ -4224,7 +4634,19 @@ function renderInspector() {
     }
 
     foot.innerHTML = `<button class="btn-danger" id="delSelBtn">${ICO.trash} Supprimer</button>`;
-    $("#delSelBtn").onclick = () => { page.buttons[selection.idx][selection.gesture] = null; selection = null; renderAll(); };
+    $("#delSelBtn").onclick = () => {
+      askConfirm({
+        title: "Supprimer l'action du bouton ?",
+        message: `L'action « ${act.label} » sera retirée du bouton ${selection.idx + 1}.`,
+        confirmLabel: "Supprimer",
+        onConfirm: () => {
+          page.buttons[selection.idx][selection.gesture] = null;
+          selection = null;
+          renderAll();
+          toast("Action supprimée");
+        }
+      });
+    };
   }
 
   else if (selection.kind === "tile") {
@@ -4375,6 +4797,25 @@ function renderInspector() {
       body.innerHTML = `<div class="field"><div class="tile-sub" style="font-size:12px">Affiche le numéro et le nom de la page active sur le contrôleur.</div></div>`;
     } else if (tile.type === "disp_mic_preset") {
       body.innerHTML = `<div class="field"><div class="tile-sub" style="font-size:12px">Affiche le nom du preset micro DSP actif ainsi que l'état de Gate / Comp / Limiteur.</div></div>`;
+    } else if (tile.type && tile.type.startsWith("plugin:")) {
+      const decl = findPluginWidgetDecl(tile.type);
+      body.innerHTML = `<div class="field"><div class="tile-sub" style="font-size:12px">${decl ? `${decl.plugin.name} · ${decl.widget.description || decl.widget.name}` : "Widget fourni par un plugin JSON-RPC 2.0."}</div></div>`;
+      if (decl && Array.isArray(decl.widget.params) && decl.widget.params.length) {
+        if (!tile.cfg) tile.cfg = {};
+        decl.widget.params.forEach(f => {
+          const val = tile.cfg[f.key] !== undefined ? tile.cfg[f.key] : (f.default || "");
+          const fd = document.createElement("div");
+          fd.className = "field";
+          if (f.type === "select" && Array.isArray(f.options)) {
+            fd.innerHTML = `<label>${f.label}</label><select>${f.options.map(o => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+            fd.querySelector("select").onchange = (e) => { tile.cfg[f.key] = e.target.value; renderLcd(); pushConfigToNative(); };
+          } else {
+            fd.innerHTML = `<label>${f.label}</label><input type="${f.type === "password" ? "password" : f.type === "number" ? "number" : "text"}" value="${String(val).replace(/"/g, "&quot;")}" placeholder="${f.placeholder || ""}" />`;
+            fd.querySelector("input").oninput = (e) => { tile.cfg[f.key] = e.target.value; pushConfigToNative(); };
+          }
+          body.appendChild(fd);
+        });
+      }
     }
 
     foot.innerHTML = `<button class="btn-danger" id="delSelBtn">${ICO.trash} Supprimer</button>`;
@@ -4878,40 +5319,155 @@ function updateDspLiveMeters(micPeakNorm, micBands) {
   drawEqCurve(lastMicBands);
 }
 
+let pluginStoreItems = null;
+let pluginStoreLoading = false;
+
 function renderPlugins() {
   const list = $("#pluginList");
   list.innerHTML = "";
-  const filtered = state.plugins.filter(p => pluginTab === "installed" ? p.installed : !p.installed);
-  if (filtered.length === 0) {
+  if (pluginTab === "store") {
+    if (pluginStoreLoading) {
+      list.innerHTML = `<div class="s-card" style="text-align:center;padding:22px 16px;color:var(--text-muted);font-size:12px">Chargement du catalogue GitHub…</div>`;
+      return;
+    }
+    const items = pluginStoreItems || [];
+    if (items.length === 0) {
+      list.innerHTML = `<div class="s-card" style="text-align:center;padding:22px 16px;color:var(--text-muted);font-size:12px">Catalogue indisponible. Cliquez sur <b>GitHub</b> pour réessayer.</div>`;
+      return;
+    }
+    const installedIds = new Set((state.plugins || []).map(x => x.id));
+    items.forEach(item => {
+      const isInst = installedIds.has(item.id);
+      const card = document.createElement("div");
+      card.className = "s-card";
+      card.style.marginBottom = "8px";
+      card.style.padding = "10px 14px";
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="acc-app-icon" style="width:32px;height:32px;font-weight:700;font-size:12px">${item.icon || "PU"}</div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="plugin-name">${item.name}</span>
+              <span style="font-size:10.5px;color:var(--text-muted)">v${item.version || "1.0.0"} · ${item.category || "Plugin"}</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${item.description || ""}</div>
+            <div style="font-size:10px;color:var(--text-faint);margin-top:2px">par ${item.author || "Community"}</div>
+          </div>
+          ${isInst
+            ? `<span class="pill-badge on">Installé</span>`
+            : (item.downloadUrl
+                ? `<button class="btn-primary" style="padding:5px 11px;font-size:11.5px">Installer</button>`
+                : `<span class="pill-badge">Officiel</span>`)}
+        </div>
+      `;
+      const btn = card.querySelector("button");
+      if (btn) {
+        btn.onclick = () => {
+          btn.disabled = true;
+          btn.textContent = "Installation…";
+          sendNative({ cmd: "installStorePlugin", pluginId: item.id, downloadUrl: item.downloadUrl, sha256: item.sha256 || "" });
+        };
+      }
+      list.appendChild(card);
+    });
+    return;
+  }
+
+  const plugins = state.plugins || [];
+  if (plugins.length === 0) {
     list.innerHTML = `
       <div class="s-card" style="text-align:center;padding:22px 16px;color:var(--text-muted);font-size:12px">
-        ${pluginTab === "installed"
-          ? "Aucun plugin installé pour le moment."
-          : "Le catalogue GitHub de plugins (Discord, Proxmox VE, Météo, Uptime Kuma…) arrive en Phase 4."}
+        Aucun plugin détecté. Placez vos plugins dans le dossier plugins puis cliquez sur <b>Recharger</b>.
       </div>
     `;
     return;
   }
-  filtered.forEach(p => {
-    const row = document.createElement("div");
-    row.className = "plugin-row";
-    row.innerHTML = `
-      <div class="acc-app-icon" style="width:32px;height:32px">${ICO[p.icon] || ICO.bolt}</div>
-      <div class="plugin-meta">
-        <div class="plugin-name">${p.name}</div>
-        <div class="plugin-ver">${p.ver} · SHA-256 vérifié</div>
+
+  const statusMeta = {
+    running:  { label: "Actif",     color: "var(--ok)" },
+    idle:     { label: "Veille (0 Mo)", color: "var(--text-muted)" },
+    disabled: { label: "Désactivé", color: "var(--text-faint)" },
+    error:    { label: "Erreur",    color: "var(--danger)" }
+  };
+
+  plugins.forEach(p => {
+    const sm = statusMeta[p.status] || statusMeta.idle;
+    const card = document.createElement("div");
+    card.className = "s-card";
+    card.style.marginBottom = "10px";
+    card.style.padding = "10px 14px";
+
+    const actions = p.actions || [];
+    const widgets = p.widgets || [];
+    const hasDetails = actions.length > 0 || widgets.length > 0;
+
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px">
+        ${hasDetails
+          ? `<button type="button" class="btn-ghost" data-pl-expand title="Voir les actions et affichages" style="padding:4px 6px;min-width:26px;display:inline-flex;align-items:center;justify-content:center">${ICO.chevron}</button>`
+          : `<span style="width:26px"></span>`}
+        <div class="acc-app-icon" style="width:32px;height:32px;font-weight:700;font-size:12px">${p.icon || "PU"}</div>
+        <div style="flex:1;min-width:0;cursor:${hasDetails ? "pointer" : "default"}" data-pl-head>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="plugin-name">${p.name}</span>
+            <span style="font-size:10.5px;color:var(--text-muted)">v${p.version || "1.0.0"}</span>
+            <span style="font-size:10.5px;font-weight:600;color:${sm.color}">● ${sm.label}</span>
+          </div>
+          <div style="font-size:10.5px;color:var(--text-faint);margin-top:2px">${actions.length} action(s) · ${widgets.length} affichage(s)</div>
+          ${p.lastError ? `<div style="font-size:11px;color:var(--danger);margin-top:4px">${p.lastError}</div>` : ""}
+        </div>
+        <label class="switch" title="Activer / Désactiver"><input type="checkbox" data-pl-toggle ${p.enabled ? "checked" : ""}><span class="switch-slider"></span></label>
       </div>
-      ${p.installed
-        ? `<label class="switch"><input type="checkbox" ${p.enabled ? "checked" : ""}><span class="switch-slider"></span></label>`
-        : `<button class="btn-primary" style="padding:6px 12px">Installer</button>`
-      }
+      ${hasDetails ? `
+        <div data-pl-details style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px">
+          ${actions.length ? `
+            <div style="margin-bottom:${widgets.length ? "8px" : "0"}">
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:4px">Actions</div>
+              ${actions.map(a => `
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:3px 0;color:var(--text)">
+                  <span>• ${a.name}</span>
+                  <span style="font-size:10px;color:var(--text-faint)">${a.target === "encoder" ? "Encodeur" : "Bouton"}</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+          ${widgets.length ? `
+            <div>
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:4px">Affichages LCD</div>
+              ${widgets.map(w => `
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:3px 0;color:var(--text)">
+                  <span>• ${w.name}</span>
+                  <span style="font-size:10px;color:var(--text-faint)">${w.defaultWidth || 1}×${w.defaultHeight || 1}</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      ` : ""}
     `;
-    if (p.installed) {
-      row.querySelector("input").onchange = (e) => { p.enabled = e.target.checked; toast(`${p.name} ${p.enabled ? "activé" : "désactivé"}`); };
-    } else {
-      row.querySelector("button").onclick = () => { p.installed = true; p.enabled = true; renderPlugins(); toast(`${p.name} installé`); };
+
+    card.querySelector("[data-pl-toggle]").onchange = (e) => {
+      const en = e.target.checked;
+      p.enabled = en;
+      if (IS_NATIVE) sendNative({ cmd: "setPluginEnabled", pluginId: p.id, enabled: en });
+      renderPalette();
+      toast(`${p.name} ${en ? "activé" : "désactivé"}`);
+    };
+
+    if (hasDetails) {
+      const expBtn = card.querySelector("[data-pl-expand]");
+      const detBox = card.querySelector("[data-pl-details]");
+      const toggleDet = () => {
+        const open = detBox.style.display === "none";
+        detBox.style.display = open ? "block" : "none";
+        if (expBtn) expBtn.style.transform = open ? "rotate(90deg)" : "";
+      };
+      if (expBtn) expBtn.onclick = toggleDet;
+      const headEl = card.querySelector("[data-pl-head]");
+      if (headEl) headEl.onclick = toggleDet;
     }
-    list.appendChild(row);
+
+    list.appendChild(card);
   });
 }
 
@@ -4996,16 +5552,55 @@ const BUILTIN_THEMES = [
   { id: "daylight", name: "High-Contrast",     ver: "Intégré", swatch: "#e2e8f0" }
 ];
 let themeStoreTab = "installed";
+let themeStoreItems = null;
+let installedCustomThemes = [];
+let themeStoreLoading = false;
 
 function renderThemeStore() {
   const list = $("#themeStoreList");
   list.innerHTML = "";
   if (themeStoreTab === "store") {
-    list.innerHTML = `
-      <div class="s-card" style="text-align:center;padding:22px 16px;color:var(--text-muted);font-size:12px">
-        La boutique GitHub de thèmes LCD communautaires sera disponible lors d'une prochaine mise à jour (Phase 4).
-      </div>
-    `;
+    if (themeStoreLoading) {
+      list.innerHTML = `<div class="s-card" style="text-align:center;padding:22px 16px;color:var(--text-muted);font-size:12px">Chargement du catalogue GitHub…</div>`;
+      return;
+    }
+    const items = themeStoreItems || [];
+    if (items.length === 0) {
+      list.innerHTML = `<div class="s-card" style="text-align:center;padding:22px 16px;color:var(--text-muted);font-size:12px">Aucun thème communautaire chargé. Cliquez sur <b>GitHub</b> pour actualiser.</div>`;
+      return;
+    }
+    const instIds = new Set(installedCustomThemes.map(x => x.id));
+    items.forEach(th => {
+      const isInst = instIds.has(th.id);
+      const sw = th.colors ? `linear-gradient(135deg,${th.colors.bg},${th.colors.accent})` : "var(--accent)";
+      const row = document.createElement("div");
+      row.className = "plugin-row";
+      row.innerHTML = `
+        <span class="swatch" style="width:30px;height:30px;border-radius:8px;background:${sw};flex-shrink:0"></span>
+        <div class="plugin-meta">
+          <div class="plugin-name">${th.name} <span style="font-size:10.5px;color:var(--text-muted);font-weight:400">v${th.version || "1.0.0"}</span></div>
+          <div class="plugin-ver">${th.description || ""} · par ${th.author || "Community"}</div>
+        </div>
+        ${isInst
+          ? `<span class="pill-badge on">Installé</span>`
+          : `<button class="btn-primary" style="padding:6px 12px">Installer</button>`}
+      `;
+      const btn = row.querySelector("button");
+      if (btn) {
+        btn.onclick = () => {
+          btn.disabled = true;
+          btn.textContent = "…";
+          if (IS_NATIVE) {
+            sendNative({ cmd: "installStoreTheme", theme: th });
+          } else {
+            installedCustomThemes.push(th);
+            renderThemeStore();
+            toast(`Thème « ${th.name} » installé`);
+          }
+        };
+      }
+      list.appendChild(row);
+    });
     return;
   }
   BUILTIN_THEMES.forEach(th => {
@@ -5803,12 +6398,43 @@ $("#openMicCalBtn").onclick = openMicCalibration;
 $("#calCloseBtn").onclick = cancelMicCalibration;
 
 // Plugin & Theme store tabs + sideload
-$("#plTabInstalled").onclick = () => { pluginTab = "installed"; $("#plTabInstalled").className = "btn-primary"; $("#plTabStore").className = "btn-ghost"; renderPlugins(); };
-$("#plTabStore").onclick = () => { pluginTab = "store"; $("#plTabStore").className = "btn-primary"; $("#plTabInstalled").className = "btn-ghost"; renderPlugins(); };
-$("#sideloadBtn").onclick = () => toast("Sélection d'archive .hsmplugin locale");
+$("#plTabInstalled").onclick = () => { pluginTab = "installed"; $("#plTabInstalled").className = "btn-primary"; $("#plTabStore").className = "btn-ghost"; if (IS_NATIVE) sendNative({ cmd: "listPlugins" }); renderPlugins(); };
+$("#plTabStore").onclick = () => {
+  pluginTab = "store";
+  $("#plTabStore").className = "btn-primary";
+  $("#plTabInstalled").className = "btn-ghost";
+  if (IS_NATIVE) {
+    pluginStoreLoading = true;
+    renderPlugins();
+    sendNative({ cmd: "fetchPluginStore" });
+  } else {
+    renderPlugins();
+  }
+};
+if ($("#reloadPluginsBtn")) {
+  $("#reloadPluginsBtn").onclick = () => {
+    if (IS_NATIVE) sendNative({ cmd: "reloadPlugins" });
+    toast("Rechargement des plugins…");
+  };
+}
+$("#sideloadBtn").onclick = () => {
+  if (IS_NATIVE) sendNative({ cmd: "openPluginsFolder" });
+  else toast("Dossier plugins : %APPDATA%\\OpenStreamControl\\plugins");
+};
 
 $("#thTabInstalled").onclick = () => { themeStoreTab = "installed"; $("#thTabInstalled").className = "btn-primary"; $("#thTabStore").className = "btn-ghost"; renderThemeStore(); };
-$("#thTabStore").onclick = () => { themeStoreTab = "store"; $("#thTabStore").className = "btn-primary"; $("#thTabInstalled").className = "btn-ghost"; renderThemeStore(); };
+$("#thTabStore").onclick = () => {
+  themeStoreTab = "store";
+  $("#thTabStore").className = "btn-primary";
+  $("#thTabInstalled").className = "btn-ghost";
+  if (IS_NATIVE) {
+    themeStoreLoading = true;
+    renderThemeStore();
+    sendNative({ cmd: "fetchThemeStore" });
+  } else {
+    renderThemeStore();
+  }
+};
 $("#sideloadThemeBtn").onclick = () => toast("Sélection d'archive .hsmtheme locale");
 
 // About actions (real GitHub Releases HTTPS check + SHA-256 verified install)
@@ -5901,7 +6527,21 @@ $("#resetAppBtn").onclick = () => {
       state = defaultState();
       selection = null;
       applyAppTheme("dark");
-      applyLcdBrightness(state.lcdBrightness);
+      // Delete key (Suppr) opens the exact same confirmation modal as clicking "Supprimer"
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Delete") return;
+  const tag = (document.activeElement && document.activeElement.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
+  if ($$(".modal-backdrop.open").length > 0) return;
+  if (!selection) return;
+  const delBtn = $("#delSelBtn");
+  if (delBtn) {
+    e.preventDefault();
+    delBtn.click();
+  }
+});
+
+applyLcdBrightness(state.lcdBrightness);
       $("#settingsModal").classList.remove("open");
       renderAll();
       toast("Paramètres réinitialisés");
@@ -6376,6 +7016,54 @@ function applyLiveSnapshot(live) {
     el.textContent = [liveMicPreset.gate ? "GATE" : "", liveMicPreset.comp ? "COMP" : "", liveMicPreset.lim ? "LIM" : ""].filter(Boolean).join(" · ");
   });
 
+  // Live JSON-RPC 2.0 plugin tiles
+  if (live.pluginTiles && typeof live.pluginTiles === "object") {
+    livePluginTiles = live.pluginTiles;
+    Object.entries(livePluginTiles).forEach(([uid, ps]) => {
+      const tEl = $(`[data-pt-title="${uid}"]`);
+      const vEl = $(`[data-pt-val="${uid}"]`);
+      const sEl = $(`[data-pt-sub="${uid}"]`);
+      const bEl = $(`[data-pt-badge="${uid}"]`);
+      const lEl = $(`[data-pt-lines="${uid}"]`);
+      const bwEl = $(`[data-pt-barwrap="${uid}"]`);
+      const brEl = $(`[data-pt-bar="${uid}"]`);
+      const acc = ps.accent || "var(--lcd-accent2)";
+      const hasLines = Array.isArray(ps.lines) && ps.lines.length > 0;
+      if (tEl && ps.title) tEl.innerHTML = `${ICO.bolt} ${ps.title}`;
+      if (lEl) {
+        if (hasLines) {
+          lEl.style.display = "flex";
+          lEl.innerHTML = ps.lines.slice(-5).map(ln => {
+            const idx = ln.indexOf(": ");
+            if (idx > 0 && idx < 22) {
+              const u = ln.slice(0, idx + 1).replace(/</g, "&lt;");
+              const m = ln.slice(idx + 1).replace(/</g, "&lt;");
+              return `<div class="tile-chat-line"><strong style="color:${acc}">${u}</strong>${m}</div>`;
+            }
+            return `<div class="tile-chat-line">${ln.replace(/</g, "&lt;")}</div>`;
+          }).join("");
+        } else {
+          lEl.style.display = "none";
+        }
+      }
+      if (vEl) { vEl.style.display = hasLines ? "none" : ""; if (ps.value !== undefined) vEl.textContent = ps.value || "--"; }
+      if (sEl) { sEl.style.display = hasLines ? "none" : ""; if (ps.subtitle !== undefined) { sEl.textContent = ps.subtitle; sEl.style.color = acc; } }
+      if (bEl) {
+        if (ps.badge) { bEl.textContent = ps.badge; bEl.style.display = ""; bEl.style.color = acc; bEl.className = "pill-badge on"; }
+        else { bEl.style.display = "none"; }
+      }
+      if (bwEl && brEl) {
+        if (!hasLines && typeof ps.progress === "number" && ps.progress >= 0) {
+          bwEl.style.display = "block";
+          brEl.style.width = Math.max(0, Math.min(100, Math.round(ps.progress * 100))) + "%";
+          brEl.style.background = acc;
+        } else {
+          bwEl.style.display = "none";
+        }
+      }
+    });
+  }
+
   if (page) {
     page.encoders.forEach((enc, i) => {
       if (!enc) return;
@@ -6413,10 +7101,42 @@ if (IS_NATIVE) {
     const msg = event.data;
     if (!msg) return;
     if (msg.type === "init") {
+      if (Array.isArray(msg.plugins)) state.plugins = msg.plugins;
       applyBackendConfig(msg.config);
       applyLiveSnapshot(msg.live);
+      renderPalette();
+      renderPlugins();
     } else if (msg.type === "live") {
       applyLiveSnapshot(msg.live);
+    } else if (msg.type === "pluginsList" && Array.isArray(msg.plugins)) {
+      state.plugins = msg.plugins;
+      renderPalette();
+      renderPlugins();
+      if (selection) renderInspector();
+    } else if (msg.type === "pluginStoreCatalog") {
+      pluginStoreLoading = false;
+      pluginStoreItems = Array.isArray(msg.plugins) ? msg.plugins : [];
+      renderPlugins();
+    } else if (msg.type === "themeStoreCatalog") {
+      themeStoreLoading = false;
+      themeStoreItems = Array.isArray(msg.themes) ? msg.themes : [];
+      installedCustomThemes = Array.isArray(msg.installedThemes) ? msg.installedThemes : [];
+      renderThemeStore();
+    } else if (msg.type === "storeInstallResult") {
+      if (msg.ok) {
+        if (msg.kind === "plugin" && Array.isArray(msg.plugins)) {
+          state.plugins = msg.plugins;
+          renderPalette();
+          renderPlugins();
+        } else if (msg.kind === "theme") {
+          sendNative({ cmd: "fetchThemeStore" });
+        }
+        toast(`Installé avec succès (${msg.id})`);
+      } else {
+        toast(`Échec d'installation : ${msg.error || "erreur inconnue"}`);
+        renderPlugins();
+        renderThemeStore();
+      }
     } else if (msg.type === "audioDevices" && Array.isArray(msg.devices)) {
       windowsAudioDevices = msg.devices;
       if (selection && selection.kind === "button") renderInspector();
@@ -6450,6 +7170,20 @@ if (IS_NATIVE) {
     });
   }, 240);
 }
+
+// Delete key (Suppr) opens the exact same confirmation modal as clicking "Supprimer"
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Delete") return;
+  const tag = (document.activeElement && document.activeElement.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
+  if ($$(".modal-backdrop.open").length > 0) return;
+  if (!selection) return;
+  const delBtn = $("#delSelBtn");
+  if (delBtn) {
+    e.preventDefault();
+    delBtn.click();
+  }
+});
 
 applyLcdBrightness(state.lcdBrightness);
 _origRenderAll();

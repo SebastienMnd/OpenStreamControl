@@ -1,0 +1,69 @@
+{
+  "id": "com.osc.discord",
+  "name": "Discord",
+  "version": "1.1.0",
+  "author": "OpenStream Control",
+  "description": "Pilote Discord directement via Discord Local RPC IPC (Mute/Sourdine réels, membres du salon vocal en direct) ou par raccourcis, et publie des annonces via Webhook.",
+  "icon": "DC",
+  "runtime": "native",
+  "entry": "osc-plugin-discord.exe",
+  "settings": [
+    { "key": "clientId",     "label": "Discord App Client ID (RPC IPC)",     "type": "text",     "default": "", "placeholder": "Discord Developer Portal -> Application ID" },
+    { "key": "clientSecret", "label": "Discord App Client Secret (RPC IPC)", "type": "password", "default": "", "placeholder": "OAuth2 -> Client Secret" },
+    { "key": "webhookUrl",   "label": "URL Webhook Discord (annonces)",      "type": "password", "default": "", "placeholder": "https://discord.com/api/webhooks/..." },
+    { "key": "username",     "label": "Nom affiché (Webhook)",               "type": "text",     "default": "OpenStream Control" }
+  ],
+  "actions": [
+    {
+      "id": "toggle_mute",
+      "name": "Mute / Unmute Discord",
+      "description": "Coupe ou rétablit le micro Discord directement via Discord RPC IPC (ou par raccourci clavier si RPC non configuré).",
+      "target": "button",
+      "params": [
+        { "key": "hotkey", "label": "Raccourci de secours (si sans RPC)", "type": "text", "default": "Ctrl+Shift+M" }
+      ]
+    },
+    {
+      "id": "toggle_deafen",
+      "name": "Sourdine Discord",
+      "description": "Active ou désactive la sourdine Discord directement via Discord RPC IPC (ou par raccourci clavier si RPC non configuré).",
+      "target": "button",
+      "params": [
+        { "key": "hotkey", "label": "Raccourci de secours (si sans RPC)", "type": "text", "default": "Ctrl+Shift+D" }
+      ]
+    },
+    {
+      "id": "send_webhook",
+      "name": "Annonce Webhook Discord",
+      "description": "Envoie un message (ex. annonce de lancement de live) dans un salon Discord via Webhook.",
+      "target": "button",
+      "requiresSettings": ["webhookUrl"],
+      "params": [
+        { "key": "message", "label": "Message", "type": "text", "default": "🔴 Le live vient de démarrer !" }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "discord_status",
+      "name": "État Vocal Discord",
+      "description": "Affiche en direct si le micro ou le casque Discord est Actif, Muet ou en Sourdine (synchronisé en temps réel via RPC IPC).",
+      "defaultWidth": 1,
+      "defaultHeight": 1,
+      "params": []
+    },
+    {
+      "id": "voice_members",
+      "name": "Membres Salon Vocal Discord",
+      "description": "Affiche le nom du salon vocal actif et la liste des membres connectés en temps réel (requiert Client ID + Secret Discord RPC, taille min 2×2).",
+      "minWidth": 2,
+      "minHeight": 2,
+      "defaultWidth": 2,
+      "defaultHeight": 2,
+      "requiresSettings": ["clientId", "clientSecret"],
+      "params": [
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "3" }
+      ]
+    }
+  ]
+}

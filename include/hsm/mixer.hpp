@@ -26,7 +26,7 @@ enum class Hsm02MixerChannel : uint8_t {
     AudienceSystem   = 11,
     AudienceGame     = 12,
     AudienceMusic    = 13,
-    HeadphonesBus    = 14, // Verified live (cuts both Music & Chat in headphones; 30%->100% dB verified)
+    AudienceChat     = 14, // Exact ch 14 from hsm_api_core_x64.dll jump table 0x105E4
     AudienceAux      = 15,
 
     // Masters & Physical Outputs (16..22)
@@ -35,8 +35,8 @@ enum class Hsm02MixerChannel : uint8_t {
     Output18         = 18,
     Output19         = 19,
     Output20         = 20,
-    MasterCreator    = 21, // Verified live (cuts both Music & Chat)
-    HeadphonesOut    = 22, // Verified live (cuts both Music & Chat)
+    MasterLineOut    = 21, // Verified live (--test-lineout): cuts physical LINE-OUT
+    HeadphonesOut    = 22, // Verified live: cuts physical Headphones output
 };
 
 // Hardware Audio Mixer Switches (cmdId = 0x04, flags = 0x01)

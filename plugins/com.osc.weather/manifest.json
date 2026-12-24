@@ -1,0 +1,35 @@
+{
+  "id": "com.osc.weather",
+  "name": "Météo Live",
+  "version": "1.0.0",
+  "author": "OpenStream Control",
+  "description": "Affiche la température et la météo en temps réel sur l'écran LCD (natif C++20, API Open-Meteo gratuite sans clé).",
+  "icon": "MT",
+  "runtime": "native",
+  "entry": "osc-plugin-weather.exe",
+  "settings": [
+    { "key": "city",       "label": "Ville par défaut",       "type": "text",   "default": "Paris", "placeholder": "Paris, Lyon, Montreal..." },
+    { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "600" }
+  ],
+  "actions": [
+    {
+      "id": "refresh",
+      "name": "Actualiser la météo",
+      "description": "Force une mise à jour immédiate de tous les tiles météo",
+      "target": "button",
+      "params": []
+    }
+  ],
+  "widgets": [
+    {
+      "id": "weather_card",
+      "name": "Météo actuelle",
+      "description": "Température, condition et humidité en direct",
+      "defaultWidth": 1,
+      "defaultHeight": 1,
+      "params": [
+        { "key": "city", "label": "Ville (optionnel, sinon globale)", "type": "text", "default": "", "placeholder": "Laisser vide pour la ville globale" }
+      ]
+    }
+  ]
+}

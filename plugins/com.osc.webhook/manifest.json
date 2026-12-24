@@ -1,0 +1,39 @@
+{
+  "id": "com.osc.webhook",
+  "name": "Webhook / HTTP",
+  "version": "1.0.0",
+  "author": "OpenStream Control",
+  "description": "Déclenche des requêtes HTTP GET/POST/PUT (Home Assistant, Discord Webhook, Proxmox, Uptime Kuma) — natif C++20 sans dépendance.",
+  "icon": "WH",
+  "runtime": "native",
+  "entry": "osc-plugin-webhook.exe",
+  "settings": [
+    { "key": "url",        "label": "URL par défaut",                 "type": "text",     "default": "", "placeholder": "https://..." },
+    { "key": "authHeader", "label": "Header Authorization par défaut","type": "password", "default": "", "placeholder": "Bearer ..." }
+  ],
+  "actions": [
+    {
+      "id": "trigger",
+      "name": "Envoyer Webhook HTTP",
+      "description": "Envoie une requête HTTP GET, POST ou PUT lors de l'appui sur un bouton",
+      "target": "button",
+      "params": [
+        { "key": "url",    "label": "URL cible (optionnel, sinon globale)", "type": "text",   "default": "", "placeholder": "https://..." },
+        { "key": "method", "label": "Méthode HTTP",                         "type": "select", "default": "POST", "options": ["POST", "GET", "PUT"] },
+        { "key": "body",   "label": "Corps JSON (optionnel)",               "type": "text",   "default": "{}", "placeholder": "{\"content\":\"Hello\"}" }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "http_status",
+      "name": "Statut Webhook",
+      "description": "Affiche le dernier code HTTP et la latence en ms",
+      "defaultWidth": 1,
+      "defaultHeight": 1,
+      "params": [
+        { "key": "label", "label": "Titre du tile", "type": "text", "default": "WEBHOOK" }
+      ]
+    }
+  ]
+}

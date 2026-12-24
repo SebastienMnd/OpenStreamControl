@@ -1,0 +1,55 @@
+{
+  "id": "com.osc.proxmox",
+  "name": "Proxmox VE",
+  "version": "1.0.0",
+  "author": "OpenStream Control",
+  "description": "Supervise un nœud ou une VM/LXC Proxmox VE (CPU, RAM, état) sur l'écran LCD et pilote l'alimentation (Start / Stop / Reboot) depuis les boutons.",
+  "icon": "PX",
+  "runtime": "native",
+  "entry": "osc-plugin-proxmox.exe",
+  "settings": [
+    { "key": "baseUrl",  "label": "URL Proxmox (ex. https://192.168.1.10:8006)", "type": "text",     "default": "" },
+    { "key": "apiToken", "label": "API Token (PVEAPIToken=user@pam!id=secret)",  "type": "password", "default": "" },
+    { "key": "node",     "label": "Nœud par défaut (ex. pve)",                   "type": "text",     "default": "pve" }
+  ],
+  "actions": [
+    {
+      "id": "guest_power",
+      "name": "Contrôle VM / LXC",
+      "description": "Démarre, arrête (shutdown) ou redémarre une VM QEMU ou un conteneur LXC Proxmox VE.",
+      "target": "button",
+      "requiresSettings": ["baseUrl", "apiToken"],
+      "params": [
+        { "key": "guestType", "label": "Type",          "type": "select", "default": "qemu", "options": ["qemu", "lxc"] },
+        { "key": "vmid",      "label": "VMID (ex. 100)","type": "number", "default": "100" },
+        { "key": "powerCmd",  "label": "Action",        "type": "select", "default": "start", "options": ["start", "shutdown", "reboot", "stop"] }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "node_status",
+      "name": "Nœud Proxmox (CPU / RAM)",
+      "description": "Affiche l'utilisation CPU et RAM en direct d'un nœud Proxmox VE.",
+      "defaultWidth": 2,
+      "defaultHeight": 1,
+      "requiresSettings": ["baseUrl", "apiToken"],
+      "params": [
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "10" }
+      ]
+    },
+    {
+      "id": "guest_status",
+      "name": "État VM / LXC",
+      "description": "Affiche le statut (ON/OFF) et le CPU d'une VM ou d'un conteneur LXC Proxmox.",
+      "defaultWidth": 1,
+      "defaultHeight": 1,
+      "requiresSettings": ["baseUrl", "apiToken"],
+      "params": [
+        { "key": "guestType",  "label": "Type",                   "type": "select", "default": "qemu", "options": ["qemu", "lxc"] },
+        { "key": "vmid",       "label": "VMID (ex. 100)",         "type": "number", "default": "100" },
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "10" }
+      ]
+    }
+  ]
+}

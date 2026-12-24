@@ -1,9 +1,16 @@
 #include "osc/ipc_bridge.hpp"
 #include "osc/hercules_xml.hpp"
+#include "osc/store_manager.hpp"
 #include "osc/updater.hpp"
 #include "osc/version.hpp"
 
 #include <nlohmann/json.hpp>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <shellapi.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -92,8 +99,97 @@ json snapshotToJson(const EngineLiveSnapshot& snap,
             {"playing", snap.media.playing},
             {"title", snap.media.title},
             {"artist", snap.media.artist}
-        }}
+        }},
+        {"pluginTiles", [&]() {
+            json pt = json::object();
+            for (const auto& [uid, st] : snap.pluginTiles) {
+                pt[uid] = {
+                    {"title", st.title},
+                    {"value", st.value},
+                    {"subtitle", st.subtitle},
+                    {"badge", st.badge},
+                    {"accent", st.accentHex},
+                    {"progress", st.progress},
+                    {"lines", st.lines}
+                };
+            }
+            return pt;
+        }()}
     };
+}
+
+json fieldSchemaToJson(const PluginFieldSchema& f) {
+    return json{
+        {"key", f.key},
+        {"label", f.label},
+        {"type", f.type},
+        {"default", f.defaultValue},
+        {"placeholder", f.placeholder},
+        {"options", f.options}
+    };
+}
+
+json pluginsToJson(const std::vector<PluginRuntimeInfo>& plugins) {
+    json arr = json::array();
+    for (const auto& p : plugins) {
+        json jSettings = json::array();
+        for (const auto& f : p.manifest.settingsSchema) jSettings.push_back(fieldSchemaToJson(f));
+
+        json jActions = json::array();
+        for (const auto& a : p.manifest.actions) {
+            json jP = json::array();
+            for (const auto& f : a.params) jP.push_back(fieldSchemaToJson(f));
+            jActions.push_back({
+                {"id", a.id},
+                {"fullId", a.fullId},
+                {"name", a.name},
+                {"description", a.description},
+                {"target", a.target},
+                {"requiresSettings", a.requiresSettings},
+                {"params", jP}
+            });
+        }
+
+        json jWidgets = json::array();
+        for (const auto& w : p.manifest.widgets) {
+            json jP = json::array();
+            for (const auto& f : w.params) jP.push_back(fieldSchemaToJson(f));
+            jWidgets.push_back({
+                {"id", w.id},
+                {"fullId", w.fullId},
+                {"name", w.name},
+                {"description", w.description},
+                {"defaultWidth", w.defaultWidth},
+                {"defaultHeight", w.defaultHeight},
+                {"minWidth", w.minWidth},
+                {"minHeight", w.minHeight},
+                {"requiresSettings", w.requiresSettings},
+                {"params", jP}
+            });
+        }
+
+        arr.push_back({
+            {"id", p.manifest.id},
+            {"name", p.manifest.name},
+            {"version", p.manifest.version},
+            {"author", p.manifest.author},
+            {"description", p.manifest.description},
+            {"icon", p.manifest.icon},
+            {"runtime", p.manifest.runtime},
+            {"enabled", p.enabled},
+            {"running", p.running},
+            {"status", p.status},
+            {"lastError", p.lastError},
+            {"pid", p.pid},
+            {"messagesRx", p.messagesRx},
+            {"messagesTx", p.messagesTx},
+            {"settings", p.settings},
+            {"settingsSchema", jSettings},
+            {"actions", jActions},
+            {"widgets", jWidgets}
+        });
+    }
+    return arr;
 }
 
 } // namespace
@@ -107,6 +203,8 @@ std::string IpcBridge::buildInitMessage() const {
         {"type", "init"},
         {"version", std::string(kAppVersionString)},
         {"configPath", engine_.paths().configFile.string()},
+        {"pluginsDir", engine_.paths().pluginsDir.string()},
+        {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())},
         {"config", json::parse(ConfigStore::toJsonString(cfg))},
         {"live", snapshotToJson(snap, &sentIconIds_, true)}
     };
@@ -370,6 +468,145 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
             const std::string url = msg.value("url", "");
             if (url.starts_with("https://")) Updater::launchInstallerOrUrl(url);
             return {};
+        }
+        if (cmd == "listPlugins") {
+            return json{
+                {"type", "pluginsList"},
+                {"pluginsDir", engine_.paths().pluginsDir.string()},
+                {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())}
+            }.dump();
+        }
+        if (cmd == "reloadPlugins") {
+            engine_.reloadPlugins();
+            return json{
+                {"type", "pluginsList"},
+                {"pluginsDir", engine_.paths().pluginsDir.string()},
+                {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())}
+            }.dump();
+        }
+        if (cmd == "setPluginEnabled") {
+            const std::string pid = msg.value("pluginId", "");
+            const bool en = msg.value("enabled", true);
+            engine_.pluginManager().setPluginEnabled(pid, en);
+            return json{
+                {"type", "pluginsList"},
+                {"pluginsDir", engine_.paths().pluginsDir.string()},
+                {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())}
+            }.dump();
+        }
+        if (cmd == "setPluginSettings" && msg.contains("settings") && msg["settings"].is_object()) {
+            const std::string pid = msg.value("pluginId", "");
+            std::map<std::string, std::string> s;
+            for (auto& [k, v] : msg["settings"].items()) {
+                if (v.is_string()) s[k] = v.get<std::string>();
+            }
+            engine_.pluginManager().setPluginSettings(pid, s);
+            return json{
+                {"type", "pluginsList"},
+                {"pluginsDir", engine_.paths().pluginsDir.string()},
+                {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())}
+            }.dump();
+        }
+        if (cmd == "openPluginsFolder") {
+#ifdef _WIN32
+            std::error_code ec;
+            std::filesystem::create_directories(engine_.paths().pluginsDir, ec);
+            ShellExecuteW(nullptr, L"open", engine_.paths().pluginsDir.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#endif
+            return {};
+        }
+        if (cmd == "fetchPluginStore") {
+            auto cb = asyncReply_;
+            std::filesystem::path fallback;
+#ifdef _WIN32
+            wchar_t exeBuf[MAX_PATH]{};
+            if (GetModuleFileNameW(nullptr, exeBuf, MAX_PATH) > 0) {
+                fallback = std::filesystem::path(exeBuf).parent_path() / "store" / "plugins_catalog.json";
+            }
+#endif
+            std::thread([cb = std::move(cb), fallback]() {
+                bool usedFb = false;
+                std::string err;
+                std::string raw = StoreManager::fetchCatalogJson(StoreManager::kPluginsCatalogUrl, fallback, &usedFb, &err);
+                json parsed = json::object();
+                try { parsed = json::parse(raw); } catch (...) {}
+                if (cb) {
+                    cb(json{
+                        {"type", "pluginStoreCatalog"},
+                        {"offlineFallback", usedFb},
+                        {"error", err},
+                        {"plugins", parsed.value("plugins", json::array())}
+                    }.dump());
+                }
+            }).detach();
+            return {};
+        }
+        if (cmd == "installStorePlugin") {
+            const std::string pid = msg.value("pluginId", "");
+            const std::string url = msg.value("downloadUrl", "");
+            const std::string sha = msg.value("sha256", "");
+            auto cb = asyncReply_;
+            const auto pluginsDir = engine_.paths().pluginsDir;
+            const auto tmpDir = engine_.paths().localDataDir / "tmp_plugins";
+            std::thread([this, pid, url, sha, pluginsDir, tmpDir, cb = std::move(cb)]() {
+                std::string err;
+                bool ok = StoreManager::installPluginArchive(url, sha, pid, pluginsDir, tmpDir, &err);
+                if (ok) engine_.reloadPlugins();
+                if (cb) {
+                    cb(json{
+                        {"type", "storeInstallResult"},
+                        {"kind", "plugin"},
+                        {"id", pid},
+                        {"ok", ok},
+                        {"error", err},
+                        {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())}
+                    }.dump());
+                }
+            }).detach();
+            return {};
+        }
+        if (cmd == "fetchThemeStore") {
+            auto cb = asyncReply_;
+            const auto themesDir = engine_.paths().configDir / "themes";
+            std::filesystem::path fallback;
+#ifdef _WIN32
+            wchar_t exeBuf[MAX_PATH]{};
+            if (GetModuleFileNameW(nullptr, exeBuf, MAX_PATH) > 0) {
+                fallback = std::filesystem::path(exeBuf).parent_path() / "store" / "themes_catalog.json";
+            }
+#endif
+            std::thread([cb = std::move(cb), fallback, themesDir]() {
+                bool usedFb = false;
+                std::string err;
+                std::string raw = StoreManager::fetchCatalogJson(StoreManager::kThemesCatalogUrl, fallback, &usedFb, &err);
+                json parsed = json::object();
+                try { parsed = json::parse(raw); } catch (...) {}
+                json installed = json::array();
+                try { installed = json::parse(StoreManager::listInstalledThemesJson(themesDir)); } catch (...) {}
+                if (cb) {
+                    cb(json{
+                        {"type", "themeStoreCatalog"},
+                        {"offlineFallback", usedFb},
+                        {"error", err},
+                        {"themes", parsed.value("themes", json::array())},
+                        {"installedThemes", installed}
+                    }.dump());
+                }
+            }).detach();
+            return {};
+        }
+        if (cmd == "installStoreTheme" && msg.contains("theme")) {
+            const std::string tid = msg["theme"].value("id", "");
+            const auto themesDir = engine_.paths().configDir / "themes";
+            std::string err;
+            const bool ok = StoreManager::installThemeJson(tid, msg["theme"].dump(), themesDir, &err);
+            return json{
+                {"type", "storeInstallResult"},
+                {"kind", "theme"},
+                {"id", tid},
+                {"ok", ok},
+                {"error", err}
+            }.dump();
         }
         if (cmd == "resetConfig") {
             const auto def = makeDefaultConfig();

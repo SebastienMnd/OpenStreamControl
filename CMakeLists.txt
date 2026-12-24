@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(OpenStreamControl
-  VERSION 0.3.0
-  DESCRIPTION "OpenStream Control — Phase 3 (Desktop App C++20 + WebView2)"
+  VERSION 0.4.0
+  DESCRIPTION "OpenStream Control — Phase 4 (Desktop App + JSON-RPC 2.0 Plugin Ecosystem)"
   LANGUAGES CXX
 )
 
@@ -123,6 +123,8 @@ add_library(osc_core STATIC
   src/core/media_control.cpp
   src/core/system_monitor.cpp
   src/core/updater.cpp
+  src/core/store_manager.cpp
+  src/core/plugin_manager.cpp
   src/core/engine.cpp
   src/core/ipc_bridge.cpp
 )
@@ -177,6 +179,52 @@ if (WIN32)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       ${CMAKE_CURRENT_SOURCE_DIR}/apps/desktop/ui/index.html
       $<TARGET_FILE_DIR:OpenStreamControl>/ui/index.html
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      ${CMAKE_CURRENT_SOURCE_DIR}/store
+      $<TARGET_FILE_DIR:OpenStreamControl>/store
+  )
+
+  # ---------------------------------------------------------------------------
+  # Official Native C++20 Plugins (zero external runtime, ~3 MB RAM each)
+  # ---------------------------------------------------------------------------
+  function(add_osc_native_plugin target_name plugin_id)
+    add_executable(${target_name}
+      plugins/${plugin_id}/main.cpp
+    )
+    target_include_directories(${target_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/cpp)
+    target_link_libraries(${target_name} PRIVATE nlohmann_json::nlohmann_json winhttp bcrypt user32)
+    target_compile_definitions(${target_name} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+    if (MSVC)
+      target_compile_options(${target_name} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+    endif()
+    set_target_properties(${target_name} PROPERTIES
+      RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins/${plugin_id}"
+    )
+    add_custom_command(TARGET ${target_name} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/plugins/${plugin_id}/manifest.json
+        "${CMAKE_BINARY_DIR}/plugins/${plugin_id}/manifest.json"
+    )
+  endfunction()
+
+  add_osc_native_plugin(osc-plugin-weather    com.osc.weather)
+  add_osc_native_plugin(osc-plugin-webhook    com.osc.webhook)
+  add_osc_native_plugin(osc-plugin-proxmox    com.osc.proxmox)
+  add_osc_native_plugin(osc-plugin-uptimekuma com.osc.uptimekuma)
+  add_osc_native_plugin(osc-plugin-obs        com.osc.obs)
+  add_osc_native_plugin(osc-plugin-discord    com.osc.discord)
+  add_osc_native_plugin(osc-plugin-twitch     com.osc.twitch)
+  add_osc_native_plugin(osc-plugin-spotify    com.osc.spotify)
+
+  add_dependencies(OpenStreamControl
+    osc-plugin-weather
+    osc-plugin-webhook
+    osc-plugin-proxmox
+    osc-plugin-uptimekuma
+    osc-plugin-obs
+    osc-plugin-discord
+    osc-plugin-twitch
+    osc-plugin-spotify
   )
 endif()
 

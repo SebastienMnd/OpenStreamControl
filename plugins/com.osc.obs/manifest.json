@@ -1,0 +1,61 @@
+{
+  "id": "com.osc.obs",
+  "name": "OBS Studio",
+  "version": "1.0.0",
+  "author": "OpenStream Control",
+  "description": "Pilote OBS Studio en direct via OBS WebSocket v5 natif (scènes, stream, enregistrement, mute source) et affiche le statut LIVE/REC sur le LCD.",
+  "icon": "OB",
+  "runtime": "native",
+  "entry": "osc-plugin-obs.exe",
+  "settings": [
+    { "key": "host",     "label": "Hôte OBS WebSocket", "type": "text",     "default": "127.0.0.1" },
+    { "key": "port",     "label": "Port WebSocket",     "type": "number",   "default": "4455" },
+    { "key": "password", "label": "Mot de passe OBS",   "type": "password", "default": "" }
+  ],
+  "actions": [
+    {
+      "id": "set_scene",
+      "name": "Changer de scène OBS",
+      "description": "Bascule OBS Studio sur la scène indiquée (via OBS WebSocket v5).",
+      "target": "button",
+      "params": [
+        { "key": "sceneName", "label": "Nom de la scène", "type": "text", "default": "Scène", "placeholder": "Jeu, Just Chatting, Pause..." }
+      ]
+    },
+    {
+      "id": "toggle_stream",
+      "name": "Démarrer / Arrêter Stream",
+      "description": "Lance ou arrête la diffusion en direct sur OBS Studio.",
+      "target": "button",
+      "params": []
+    },
+    {
+      "id": "toggle_record",
+      "name": "Démarrer / Arrêter Enregistrement",
+      "description": "Démarre ou arrête l'enregistrement vidéo local sur OBS Studio.",
+      "target": "button",
+      "params": []
+    },
+    {
+      "id": "toggle_mute",
+      "name": "Mute / Unmute source OBS",
+      "description": "Coupe ou rétablit le son d'une source audio spécifique dans OBS Studio.",
+      "target": "button",
+      "params": [
+        { "key": "inputName", "label": "Nom de la source", "type": "text", "default": "Mic/Aux" }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "obs_status",
+      "name": "Statut OBS (LIVE / Scène)",
+      "description": "Affiche la scène active et l'état LIVE / REC d'OBS Studio en temps réel.",
+      "defaultWidth": 2,
+      "defaultHeight": 1,
+      "params": [
+        { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "3" }
+      ]
+    }
+  ]
+}

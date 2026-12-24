@@ -2,7 +2,7 @@
 ; Produces: OpenStreamControl-Setup-<Version>.exe
 
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.4.0"
 #endif
 
 #define AppName "OpenStreamControl"
@@ -48,6 +48,8 @@ Name: "autostart"; Description: "Lancer OpenStreamControl au démarrage de Windo
 [Files]
 Source: "..\build\OpenStreamControl.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\ui\index.html"; DestDir: "{app}\ui"; Flags: ignoreversion
+Source: "..\build\plugins\*"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\store\*"; DestDir: "{app}\store"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
