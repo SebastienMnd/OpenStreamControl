@@ -96,6 +96,10 @@ bool OpenStreamEngine::start(std::string* errorOut) {
     {
         std::lock_guard lk(mtx_);
         config_ = ConfigStore::loadOrCreateDefault(paths_.configFile, &err);
+        // Preserve Windows autostart enabled by the installer so the next config save does not delete it
+        if (!config_.general.startWithOs && SystemMonitor::isWindowsAutostartEnabled()) {
+            config_.general.startWithOs = true;
+        }
         initialHwSynced_ = false;
     }
 

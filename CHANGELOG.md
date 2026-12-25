@@ -6,6 +6,13 @@ Toutes les évolutions notables du **cœur d'OpenStreamControl** (dédié au **H
 
 ---
 
+## [v1.0.1] — Correctif Démarrage automatique Windows
+
+### Correctifs
+- **Démarrage avec Windows (`HKCU\...\Run`)** : au lancement, OpenStreamControl synchronise automatiquement `config_.general.startWithOs` avec l'état réel du Registre Windows afin de préserver l'entrée créée par l'installeur lors des sauvegardes de configuration suivantes.
+
+---
+
 ## [v1.0.0] — Première version stable complète (Hercules Stream 200 XLR)
 
 ### Fonctionnalités stables incluses

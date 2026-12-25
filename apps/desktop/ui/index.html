@@ -2725,7 +2725,7 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
           </div>
           <div style="font-size:16px;font-weight:700">OpenStreamControl</div>
-          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v1.0.0</strong> · C++20 USB Natif Pur</div>
+          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v1.0.1</strong> · C++20 USB Natif Pur</div>
           <div style="display:flex;gap:8px;margin-top:6px">
             <button class="btn-primary" id="checkUpdateBtn">Vérifier les mises à jour</button>
           </div>
@@ -2742,7 +2742,20 @@
             <details class="changelog-item" open>
               <summary>
                 <span class="changelog-head">
-                  <span class="changelog-badge latest">v1.0.0</span>
+                  <span class="changelog-badge latest">v1.0.1</span>
+                  <span>Correctif Démarrage automatique Windows</span>
+                </span>
+                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ul class="changelog-body">
+                <li><strong>Démarrage avec Windows</strong> : synchronisation automatique de <code>startWithOs</code> avec le Registre Windows (<code>HKCU\...\Run</code>) au lancement, afin que l'option activée par l'installeur ne soit plus écrasée lors de la première sauvegarde de configuration.</li>
+              </ul>
+            </details>
+
+            <details class="changelog-item">
+              <summary>
+                <span class="changelog-head">
+                  <span class="changelog-badge">v1.0.0</span>
                   <span>Version Stable Complète — Stream 200 XLR</span>
                 </span>
                 <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
