@@ -81,8 +81,8 @@ inline std::optional<SemVer> parseSemVer(std::string_view input) {
 
 inline constexpr uint16_t kAppVersionMajor = 1;
 inline constexpr uint16_t kAppVersionMinor = 0;
-inline constexpr uint16_t kAppVersionPatch = 1;
-inline constexpr std::string_view kAppVersionString = "1.0.1";
+inline constexpr uint16_t kAppVersionPatch = 2;
+inline constexpr std::string_view kAppVersionString = "1.0.2";
 inline constexpr std::string_view kAppName = "OpenStreamControl";
 inline constexpr std::string_view kGitHubRepo = "SebastienMnd/OpenStreamControl";
 

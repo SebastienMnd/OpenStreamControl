@@ -112,13 +112,20 @@ struct DesktopApp {
         ShowWindow(hwnd, SW_SHOW);
         if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
         SetForegroundWindow(hwnd);
-        resizeWebView();
+        if (webviewController) {
+            webviewController->put_IsVisible(TRUE);
+            resizeWebView();
+            webviewController->NotifyParentWindowPositionChanged();
+        }
         // Push fresh snapshot immediately when waking up from Tray
         enqueueLiveToUi(ipc.buildLiveMessage(engine.snapshot()));
     }
 
     void hideToTray() {
         if (!hwnd) return;
+        if (webviewController) {
+            webviewController->put_IsVisible(FALSE);
+        }
         ShowWindow(hwnd, SW_HIDE);
     }
 
@@ -297,6 +304,8 @@ public:
         }
 
         app_->resizeWebView();
+        app_->webviewController->put_IsVisible(IsWindowVisible(app_->hwnd) ? TRUE : FALSE);
+        app_->webviewController->NotifyParentWindowPositionChanged();
 
         EventRegistrationToken token{};
         auto* msgHandler = new WebMessageHandler(app_);

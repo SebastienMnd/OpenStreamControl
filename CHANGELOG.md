@@ -6,6 +6,13 @@ Toutes les évolutions notables du **cœur d'OpenStreamControl** (dédié au **H
 
 ---
 
+## [v1.0.2] — Correctif affichage fenêtre au réveil du System Tray
+
+### Correctifs
+- **Réveil depuis le System Tray (`--minimized`)** : appel explicite de `put_IsVisible(TRUE/FALSE)` et `NotifyParentWindowPositionChanged()` sur `ICoreWebView2Controller` lors de la création et à chaque affichage/masquage de la fenêtre, corrigeant l'écran vide à la première ouverture après un démarrage réduit avec Windows.
+
+---
+
 ## [v1.0.1] — Correctif Démarrage automatique Windows
 
 ### Correctifs

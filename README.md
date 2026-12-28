@@ -1,6 +1,6 @@
 # OpenStreamControl
 
-![Version](https://img.shields.io/badge/version-v1.0.1-6366f1?style=flat-square)
+![Version](https://img.shields.io/badge/version-v1.0.2-6366f1?style=flat-square)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square)
 ![Hardware](https://img.shields.io/badge/Mat%C3%A9riel-Hercules%20Stream%20200%20XLR-22d3ee?style=flat-square)
 ![Platforms](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-10b981?style=flat-square)
@@ -83,7 +83,7 @@ Le SDK header-only [sdk/cpp/osc_plugin_sdk.hpp](sdk/cpp/osc_plugin_sdk.hpp) four
 
 ### Téléchargement (recommandé)
 Téléchargez le dernier installeur depuis la page [**GitHub Releases**](https://github.com/SebastienMnd/OpenStreamControl/releases) :
-- **Windows x64** : `OpenStreamControl-Setup-1.0.1.exe` (installeur Inno Setup avec mises à jour HTTPS intégrées).
+- **Windows x64** : `OpenStreamControl-Setup-1.0.2.exe` (installeur Inno Setup avec mises à jour HTTPS intégrées).
 - **Linux x64** : archive AppImage / bundle + règle udev [packaging/linux/99-hercules-stream200xlr.rules](packaging/linux/99-hercules-stream200xlr.rules).
 - **macOS Apple Silicon** : image disque `.dmg`.
 
