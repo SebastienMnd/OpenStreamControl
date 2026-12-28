@@ -2342,6 +2342,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
         Général
       </button>
+      <button class="s-tab" data-stab="appearance">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Apparence
+      </button>
       <button class="s-tab" data-stab="routing">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
         Routing
@@ -2353,10 +2357,6 @@
       <button class="s-tab" data-stab="plugins">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66l4.24 4.24M2 12h6m8 0h6"/></svg>
         Plugins
-      </button>
-      <button class="s-tab" data-stab="themes">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-        Thèmes
       </button>
       <button class="s-tab" data-stab="about">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -2375,14 +2375,6 @@
       <!-- TAB 1: GENERAL -->
       <div class="settings-pane active" id="pane-general">
         <div class="s-card">
-          <div class="field-row">
-            <label>Apparence</label>
-            <select id="themeSelect" style="width:160px">
-              <option value="dark">Sombre</option>
-              <option value="light">Clair</option>
-              <option value="auto">Système</option>
-            </select>
-          </div>
           <div class="field-row">
             <label>Lancer au démarrage</label>
             <label class="switch"><input type="checkbox" id="autostartToggle" checked><span class="switch-slider"></span></label>
@@ -2417,6 +2409,44 @@
           <div class="field-row" style="margin-top:4px">
             <label>Stockage</label>
             <code style="font-size:11px;color:var(--text-muted)">%APPDATA%\OpenStreamControl</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1B: APPEARANCE -->
+      <div class="settings-pane" id="pane-appearance">
+        <div class="s-card">
+          <div class="s-card-title">Écran LCD du Stream 200 XLR</div>
+          <div class="field-row">
+            <label for="lcdThemeSelect">Thème</label>
+            <select id="lcdThemeSelect" style="width:220px">
+              <option value="midnight">Midnight Obsidian</option>
+              <option value="amber">Broadcast Amber</option>
+              <option value="nordic">Nordic Slate</option>
+              <option value="emerald">Matrix Emerald</option>
+              <option value="daylight">High-Contrast</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="lcdFontSelect">Police</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="lcdFontSelect" style="width:220px">
+                <option value="">Par défaut (Système)</option>
+              </select>
+              <button type="button" class="btn-ghost" id="browseLcdFontBtn" title="Importer un fichier .ttf ou .otf" style="padding:5px 9px;font-size:11.5px;white-space:nowrap">Parcourir…</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <div class="s-card-title">Interface du logiciel</div>
+          <div class="field-row">
+            <label for="themeSelect">Mode d'affichage</label>
+            <select id="themeSelect" style="width:220px">
+              <option value="dark">Sombre</option>
+              <option value="light">Clair</option>
+              <option value="auto">Système</option>
+            </select>
           </div>
         </div>
       </div>
@@ -2703,21 +2733,6 @@
         <div class="plugin-list" id="pluginList"></div>
       </div>
 
-      <!-- TAB 5: THEMES -->
-      <div class="settings-pane" id="pane-themes">
-        <div class="field-row">
-          <div style="display:flex;gap:6px">
-            <button class="btn-primary" id="thTabInstalled">Installés</button>
-            <button class="btn-ghost" id="thTabStore">GitHub</button>
-          </div>
-          <button class="btn-ghost" id="sideloadThemeBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Charger local
-          </button>
-        </div>
-        <div class="plugin-list" id="themeStoreList"></div>
-      </div>
-
       <!-- TAB 4: ABOUT -->
       <div class="settings-pane" id="pane-about">
         <div class="s-card" style="align-items:center;text-align:center;padding:22px 16px">
@@ -2725,7 +2740,7 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
           </div>
           <div style="font-size:16px;font-weight:700">OpenStreamControl</div>
-          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v1.0.3</strong> · C++20 USB Natif Pur</div>
+          <div style="font-size:12px;color:var(--text-muted)">Version <strong>v1.0.4</strong> · C++20 USB Natif Pur</div>
           <div style="display:flex;gap:8px;margin-top:6px">
             <button class="btn-primary" id="checkUpdateBtn">Vérifier les mises à jour</button>
           </div>
@@ -2742,7 +2757,21 @@
             <details class="changelog-item" open>
               <summary>
                 <span class="changelog-head">
-                  <span class="changelog-badge latest">v1.0.3</span>
+                  <span class="changelog-badge latest">v1.0.4</span>
+                  <span>Police LCD, Onglet Apparence &amp; Synchro audio Creator/Windows</span>
+                </span>
+                <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ul class="changelog-body">
+                <li><strong>Police LCD personnalisable</strong> : choix parmi les polices installées sur Windows ou import d'un fichier <code>.ttf</code> / <code>.otf</code>, appliqué en direct sur l'écran du Stream 200 XLR.</li>
+                <li><strong>Nouvel onglet Apparence</strong> : listes déroulantes dédiées pour le <strong>Thème</strong> et la <strong>Police</strong> du contrôleur ainsi que le mode d'interface du logiciel.</li>
+                <li><strong>Audio Creator / Audience &amp; Windows</strong> : suivi fluide et sans rollback du Mélangeur Windows en mode <strong>CREATOR</strong>, et pilotage DSP indépendant en mode <strong>AUDIENCE</strong>.</li>
+              </ul>
+            </details>
+            <details class="changelog-item">
+              <summary>
+                <span class="changelog-head">
+                  <span class="changelog-badge">v1.0.3</span>
                   <span>Authentification OAuth 1 clic &amp; Correctifs multi-OS</span>
                 </span>
                 <svg class="changelog-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
@@ -3116,6 +3145,7 @@ function defaultState() {
     mode: "action", // "action" | "affichage"
     activePage: 0,
     lcdTheme: "midnight",
+    lcdFont: "",
     appTheme: "dark",
     lcdBrightness: 85,
     prevBrightness: 85,
@@ -5916,7 +5946,89 @@ function renderThemeStore() {
 }
 
 // Settings modal
-const HEADINGS = { general: "Général", routing: "Routing Audio Windows", dsp: "Audio & DSP XLR", plugins: "Plugins", themes: "Thèmes", about: "À propos" };
+const HEADINGS = { general: "Général", appearance: "Apparence", routing: "Routing Audio Windows", dsp: "Audio & DSP XLR", plugins: "Plugins", themes: "Thèmes", about: "À propos" };
+let availableLcdFonts = [{ id: "", name: "Par défaut (Système)" }];
+
+function populateAppearanceSelects() {
+  const thSel = $("#lcdThemeSelect");
+  if (thSel) {
+    const builtins = [
+      { id: "midnight", name: "Midnight Obsidian" },
+      { id: "amber",    name: "Broadcast Amber" },
+      { id: "nordic",   name: "Nordic Slate" },
+      { id: "emerald",  name: "Matrix Emerald" },
+      { id: "daylight", name: "High-Contrast" }
+    ];
+    const seen = new Set(builtins.map(t => t.id));
+    const allThemes = [...builtins];
+    (installedCustomThemes || []).forEach(t => {
+      if (t && t.id && !seen.has(t.id)) {
+        seen.add(t.id);
+        allThemes.push({ id: t.id, name: t.name || t.id });
+      }
+    });
+    thSel.innerHTML = allThemes.map(t => `<option value="${escHtml(t.id)}">${escHtml(t.name)}</option>`).join("");
+    thSel.value = state.lcdTheme || "midnight";
+  }
+
+  const fSel = $("#lcdFontSelect");
+  if (fSel) {
+    const list = Array.isArray(availableLcdFonts) && availableLcdFonts.length
+      ? [...availableLcdFonts]
+      : [{ id: "", name: "Par défaut (Système)" }];
+    if (state.lcdFont && !list.some(f => f.id === state.lcdFont)) {
+      const base = state.lcdFont.split(/[\\/]/).pop().replace(/\.(ttf|otf)$/i, "");
+      list.push({ id: state.lcdFont, name: `${base} (personnalisée)` });
+    }
+    fSel.innerHTML = list.map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)}</option>`).join("");
+    fSel.value = state.lcdFont || "";
+  }
+}
+
+function applyLcdFontPreview(fontId) {
+  const grid = $("#lcdGrid");
+  if (!grid) return;
+  if (!fontId) {
+    grid.style.fontFamily = "";
+    return;
+  }
+  const found = (availableLcdFonts || []).find(f => f.id === fontId);
+  if (found && found.name && found.id) {
+    grid.style.fontFamily = `"${found.name.replace(/"/g, "")}", var(--font)`;
+  } else {
+    grid.style.fontFamily = "";
+  }
+}
+
+if ($("#lcdThemeSelect")) {
+  $("#lcdThemeSelect").onchange = (e) => {
+    state.lcdTheme = e.target.value;
+    $("#lcdGrid").dataset.lcdTheme = state.lcdTheme;
+    $$(".lcd-theme-opt").forEach(x => x.classList.toggle("active", x.dataset.lcd === state.lcdTheme));
+    sendNative({ cmd: "setLcdTheme", theme: state.lcdTheme });
+    pushConfigToNative();
+    toast(`Thème LCD : ${e.target.selectedOptions[0]?.textContent || state.lcdTheme}`);
+  };
+}
+if ($("#lcdFontSelect")) {
+  $("#lcdFontSelect").onchange = (e) => {
+    state.lcdFont = e.target.value;
+    applyLcdFontPreview(state.lcdFont);
+    sendNative({ cmd: "setLcdFont", font: state.lcdFont });
+    pushConfigToNative();
+    toast(`Police LCD : ${e.target.selectedOptions[0]?.textContent || "Par défaut"}`);
+  };
+}
+if ($("#browseLcdFontBtn")) {
+  $("#browseLcdFontBtn").onclick = () => {
+    if (IS_NATIVE) {
+      sendNative({ cmd: "browseLcdFont" });
+    } else {
+      toast("Import .ttf/.otf disponible dans l'application Windows");
+    }
+  };
+}
+
 function openSettingsTab(tabKey, highlightChannel = null) {
   if (IS_NATIVE && !hwConnectedState && (tabKey === "routing" || tabKey === "dsp")) {
     tabKey = "general";
@@ -5927,6 +6039,7 @@ function openSettingsTab(tabKey, highlightChannel = null) {
   $$(".s-tab").forEach(x => x.classList.toggle("active", x.dataset.stab === tabKey));
   $$(".settings-pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + tabKey));
   $("#settingsHeading").textContent = HEADINGS[tabKey] || "Paramètres";
+  if (tabKey === "appearance") populateAppearanceSelects();
   if (tabKey === "routing") {
     renderRouting(highlightChannel);
     sendNative({ cmd: "refreshRouting" });
@@ -6705,21 +6818,6 @@ $("#sideloadBtn").onclick = () => {
   else toast("Dossier plugins : %APPDATA%\\OpenStreamControl\\plugins");
 };
 
-$("#thTabInstalled").onclick = () => { themeStoreTab = "installed"; $("#thTabInstalled").className = "btn-primary"; $("#thTabStore").className = "btn-ghost"; renderThemeStore(); };
-$("#thTabStore").onclick = () => {
-  themeStoreTab = "store";
-  $("#thTabStore").className = "btn-primary";
-  $("#thTabInstalled").className = "btn-ghost";
-  if (IS_NATIVE) {
-    themeStoreLoading = true;
-    renderThemeStore();
-    sendNative({ cmd: "fetchThemeStore" });
-  } else {
-    renderThemeStore();
-  }
-};
-$("#sideloadThemeBtn").onclick = () => toast("Sélection d'archive .hsmtheme locale");
-
 // About actions (real GitHub Releases HTTPS check + SHA-256 verified install)
 let lastUpdateInfo = null;
 $("#checkUpdateBtn").onclick = () => {
@@ -6869,6 +6967,7 @@ function exportBackendConfig() {
     general: {
       appTheme: state.appTheme,
       lcdTheme: state.lcdTheme,
+      lcdFont: state.lcdFont || "",
       lineOutSource: $("#lineOutSelect") ? $("#lineOutSelect").value : "audience",
       lcdBrightness: state.lcdBrightness,
       encoderSensitivity: $("#encSens") ? +$("#encSens").value : 3,
@@ -6924,6 +7023,9 @@ function applyBackendConfig(cfg) {
   state.activePage = Math.max(0, Math.min(cfg.activePage || 0, cfg.pages.length - 1));
   if (cfg.general) {
     state.lcdTheme = cfg.general.lcdTheme || "midnight";
+    state.lcdFont = cfg.general.lcdFont || "";
+    applyLcdFontPreview(state.lcdFont);
+    populateAppearanceSelects();
     applyAppTheme(cfg.general.appTheme || "dark");
     state.lineOutSource = cfg.general.lineOutSource || "audience";
     if ($("#lineOutSelect")) $("#lineOutSelect").value = state.lineOutSource;
@@ -7138,6 +7240,7 @@ function applyLiveSnapshot(live) {
     state.lcdTheme = live.lcdTheme;
     $("#lcdGrid").dataset.lcdTheme = state.lcdTheme;
     $$(".lcd-theme-opt").forEach(x => x.classList.toggle("active", x.dataset.lcd === state.lcdTheme));
+    if ($("#lcdThemeSelect")) $("#lcdThemeSelect").value = state.lcdTheme;
   }
 
   // If physical Page button switched page, rebuild page views
@@ -7385,8 +7488,12 @@ if (IS_NATIVE) {
     if (!msg) return;
     if (msg.type === "init") {
       if (Array.isArray(msg.plugins)) state.plugins = msg.plugins;
+      if (Array.isArray(msg.availableFonts) && msg.availableFonts.length) {
+        availableLcdFonts = msg.availableFonts;
+      }
       applyBackendConfig(msg.config);
       applyLiveSnapshot(msg.live);
+      populateAppearanceSelects();
       renderPalette();
       renderPlugins();
     } else if (msg.type === "live") {
@@ -7404,7 +7511,15 @@ if (IS_NATIVE) {
       themeStoreLoading = false;
       themeStoreItems = Array.isArray(msg.themes) ? msg.themes : [];
       installedCustomThemes = Array.isArray(msg.installedThemes) ? msg.installedThemes : [];
+      populateAppearanceSelects();
       renderThemeStore();
+    } else if (msg.type === "browseLcdFontResult" && msg.path) {
+      state.lcdFont = msg.path;
+      populateAppearanceSelects();
+      applyLcdFontPreview(state.lcdFont);
+      sendNative({ cmd: "setLcdFont", font: state.lcdFont });
+      pushConfigToNative();
+      toast(`Police personnalisée chargée : ${msg.name || msg.path}`);
     } else if (msg.type === "pluginOAuthResult") {
       if (Array.isArray(msg.plugins)) {
         state.plugins = msg.plugins;

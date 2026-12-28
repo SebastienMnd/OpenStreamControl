@@ -10,7 +10,9 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <commdlg.h>
 #include <shellapi.h>
+#pragma comment(lib, "comdlg32.lib")
 #endif
 
 #include <algorithm>
@@ -203,12 +205,18 @@ std::string IpcBridge::buildInitMessage() const {
     const auto snap = engine_.snapshot();
     std::lock_guard lk(iconCacheMtx_);
     sentIconIds_.clear();
+    json fontsArr = json::array();
+    fontsArr.push_back({{"id", ""}, {"name", "Par défaut (Système)"}});
+    for (const auto& f : TileCompositor::listAvailableFonts()) {
+        fontsArr.push_back({{"id", f.id}, {"name", f.name}});
+    }
     json msg{
         {"type", "init"},
         {"version", std::string(kAppVersionString)},
         {"configPath", engine_.paths().configFile.string()},
         {"pluginsDir", engine_.paths().pluginsDir.string()},
         {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())},
+        {"availableFonts", fontsArr},
         {"config", json::parse(ConfigStore::toJsonString(cfg))},
         {"live", snapshotToJson(snap, &sentIconIds_, true)}
     };
@@ -272,6 +280,37 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
         }
         if (cmd == "setLcdTheme") {
             engine_.setLcdTheme(msg.value("theme", "midnight"));
+            return {};
+        }
+        if (cmd == "setLcdFont") {
+            engine_.setLcdFont(msg.value("font", ""));
+            return {};
+        }
+        if (cmd == "browseLcdFont") {
+#ifdef _WIN32
+            auto cb = asyncReply_;
+            std::thread([cb = std::move(cb)]() {
+                wchar_t fileBuf[MAX_PATH]{};
+                OPENFILENAMEW ofn{};
+                ofn.lStructSize = sizeof(ofn);
+                ofn.lpstrFilter = L"Polices TrueType / OpenType (*.ttf;*.otf)\0*.ttf;*.otf\0Tous les fichiers (*.*)\0*.*\0\0";
+                ofn.lpstrFile = fileBuf;
+                ofn.nMaxFile = MAX_PATH;
+                ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+                std::string picked;
+                if (GetOpenFileNameW(&ofn) && fileBuf[0] != L'\0') {
+                    std::filesystem::path p(fileBuf);
+                    picked = p.generic_string();
+                }
+                if (cb && !picked.empty()) {
+                    cb(json{
+                        {"type", "browseLcdFontResult"},
+                        {"path", picked},
+                        {"name", std::filesystem::path(picked).stem().string()}
+                    }.dump());
+                }
+            }).detach();
+#endif
             return {};
         }
         if (cmd == "setLcdBrightness") {

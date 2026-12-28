@@ -45,6 +45,14 @@ struct LiveTileData {
     std::map<std::string, PluginTileState> pluginTiles;
 };
 
+/// Descriptor for a system or custom TrueType/OpenType font usable on the Stream 200 XLR LCD.
+struct LcdFontInfo {
+    std::string id;          // Stable identifier (regular font path or display key)
+    std::string name;        // Human-readable family name (e.g. "Segoe UI", "Consolas")
+    std::string regularPath; // Full path to regular .ttf/.otf file
+    std::string boldPath;    // Optional full path to bold .ttf/.otf file
+};
+
 /// 480x272 Blend2D compositor for the 4x3 (max 12 Tiles) Stream 200 XLR LCD.
 class TileCompositor {
 public:
@@ -53,6 +61,13 @@ public:
 
     TileCompositor(const TileCompositor&) = delete;
     TileCompositor& operator=(const TileCompositor&) = delete;
+
+    /// Switches the active LCD font (empty string = default system font, or font id / .ttf/.otf path).
+    /// Returns true if a valid font face is active after the call.
+    bool setFont(std::string_view fontIdOrPath);
+
+    /// Enumerates installed system TrueType/OpenType fonts available for the Stream 200 XLR LCD.
+    static std::vector<LcdFontInfo> listAvailableFonts();
 
     /// Renders the given page using the chosen LCD theme and live values into a 261,120-byte RGB565 buffer.
     /// Returns true if rendering succeeded.

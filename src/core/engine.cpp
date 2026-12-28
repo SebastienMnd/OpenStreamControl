@@ -328,6 +328,16 @@ void OpenStreamEngine::setLcdTheme(std::string_view themeId) {
     (void)ConfigStore::save(paths_.configFile, snap);
 }
 
+void OpenStreamEngine::setLcdFont(std::string_view fontId) {
+    AppConfig snap;
+    {
+        std::lock_guard lk(mtx_);
+        config_.general.lcdFont = std::string(fontId);
+        snap = config_;
+    }
+    (void)ConfigStore::save(paths_.configFile, snap);
+}
+
 void OpenStreamEngine::cycleLcdTheme() {
     std::string nextId;
     {
@@ -467,7 +477,14 @@ void OpenStreamEngine::setSourceVolume(std::string_view sourceName, float volume
             const bool activeIsCreator = isCreatorMode_;
             applyCreator  = (busMode == "creator" || busMode == "both" || (busMode == "auto" && activeIsCreator));
             applyAudience = (busMode == "audience" || busMode == "both" || (busMode == "auto" && !activeIsCreator));
-            if (applyCreator)  creatorVol_[key]  = clamped;
+            if (applyCreator) {
+                creatorVol_[key] = clamped;
+                if (key != "Microphone") {
+                    targetVol_[key] = clamped;
+                    lastUserEdit_[key] = std::chrono::steady_clock::now();
+                    pendingVolWrite_[key] = true;
+                }
+            }
             if (applyAudience) {
                 audienceVol_[key] = clamped;
                 if (key == "Microphone") {
@@ -505,7 +522,14 @@ void OpenStreamEngine::setSourceMute(std::string_view sourceName, bool muted, st
             const bool activeIsCreator = isCreatorMode_;
             applyCreator  = (busMode == "creator" || busMode == "both" || (busMode == "auto" && activeIsCreator));
             applyAudience = (busMode == "audience" || busMode == "both" || (busMode == "auto" && !activeIsCreator));
-            if (applyCreator)  creatorSrcMuted_[key]  = muted;
+            if (applyCreator) {
+                creatorSrcMuted_[key] = muted;
+                if (key != "Microphone") {
+                    targetMuted_[key] = muted;
+                    lastMuteEdit_[key] = std::chrono::steady_clock::now();
+                    pendingMuteWrite_[key] = true;
+                }
+            }
             if (applyAudience) {
                 audienceSrcMuted_[key] = muted;
                 if (key == "Microphone") {
@@ -874,6 +898,8 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
     std::optional<ButtonActionConfig> actionToRun;
     std::string gestureName = "short";
     std::optional<std::tuple<std::string, int, bool, std::map<std::string, std::string>>> pluginEncEvent;
+    std::optional<std::pair<std::string, float>> immediateVolWrite;
+    std::optional<std::pair<std::string, bool>> immediateMuteWrite;
 
     {
         std::lock_guard lk(mtx_);
@@ -925,6 +951,12 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                     if (doCre) {
                         creatorVol_[enc->source] = next;
                         if (auto ch = busMixerChannel(enc->source, true)) device_.postMixerVolume(*ch, next * 100.0f);
+                        if (enc->source != "Microphone") {
+                            targetVol_[enc->source] = next;
+                            lastUserEdit_[enc->source] = now;
+                            pendingVolWrite_[enc->source] = true;
+                            immediateVolWrite = std::make_pair(enc->source, next);
+                        }
                     }
                     if (doAud) {
                         audienceVol_[enc->source] = next;
@@ -933,14 +965,22 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                             targetVol_["Microphone"] = next;
                             lastUserEdit_["Microphone"] = now;
                             pendingVolWrite_["Microphone"] = true;
+                            immediateVolWrite = std::make_pair(std::string("Microphone"), next);
                         }
                     }
                     mixerDirty_.store(true);
-                    // Keep Windows WASAPI endpoint untouched for playback channels (or Creator-only Mic) so Creator & Audience stay independent!
-                    if (targetVol_.contains(fwSrc) && !(enc->source == "Microphone" && doAud && fwSrc == "Microphone")) {
-                        if (fwSrc == "Microphone") targetVol_["Microphone"] = audienceVol_["Microphone"];
+                    // Only counter-act firmware UAC2 volume on fwSrc when NOT editing that same playback channel in Creator mode (or Mic in Audience mode)!
+                    const bool editingFwPlaybackInCreator = (doCre && enc->source == fwSrc && fwSrc != "Microphone");
+                    const bool editingFwMicInAudience     = (doAud && enc->source == "Microphone" && fwSrc == "Microphone");
+                    if (targetVol_.contains(fwSrc) && !editingFwPlaybackInCreator && !editingFwMicInAudience) {
+                        if (fwSrc == "Microphone") {
+                            targetVol_["Microphone"] = audienceVol_["Microphone"];
+                        } else if (creatorVol_.contains(fwSrc)) {
+                            targetVol_[fwSrc] = creatorVol_[fwSrc];
+                        }
                         lastUserEdit_[fwSrc] = now;
                         pendingVolWrite_[fwSrc] = true;
+                        immediateVolWrite = std::make_pair(fwSrc, targetVol_[fwSrc]);
                     }
                     uiPushRequested_.store(true);
                 } else {
@@ -962,6 +1002,7 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                 if (targetVol_.contains(fwSrc)) {
                     lastUserEdit_[fwSrc] = now;
                     pendingVolWrite_[fwSrc] = true;
+                    immediateVolWrite = std::make_pair(fwSrc, targetVol_[fwSrc]);
                 }
             }
         } else if (ev.type == hsm::InputEvent::Type::EncoderClicked && ev.index < kEncoderCount) {
@@ -1009,6 +1050,12 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                     if (doCre) {
                         creatorSrcMuted_[enc->source] = nextM;
                         if (auto ch = busMixerChannel(enc->source, true)) device_.postMixerMute(*ch, nextM);
+                        if (enc->source != "Microphone") {
+                            targetMuted_[enc->source] = nextM;
+                            lastMuteEdit_[enc->source] = now;
+                            pendingMuteWrite_[enc->source] = true;
+                            immediateMuteWrite = std::make_pair(enc->source, nextM);
+                        }
                     }
                     if (doAud) {
                         audienceSrcMuted_[enc->source] = nextM;
@@ -1017,14 +1064,20 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                             targetMuted_["Microphone"] = nextM;
                             lastMuteEdit_["Microphone"] = now;
                             pendingMuteWrite_["Microphone"] = true;
+                            immediateMuteWrite = std::make_pair(std::string("Microphone"), nextM);
                         }
                     }
                     mixerDirty_.store(true);
-                    // Counter-act Stream 200 XLR UAC2 Windows mute interrupt so Creator & Audience remain independent!
-                    if (targetMuted_.contains(fwSrc) && !(enc->source == "Microphone" && doAud && fwSrc == "Microphone")) {
-                        targetMuted_[fwSrc] = (fwSrc == "Microphone") ? audienceSrcMuted_["Microphone"] : false;
+                    // Only counter-act firmware UAC2 mute on fwSrc when NOT toggling that same channel's primary Windows mute!
+                    const bool mutingFwPlaybackInCreator = (doCre && enc->source == fwSrc && fwSrc != "Microphone");
+                    const bool mutingFwMicInAudience     = (doAud && enc->source == "Microphone" && fwSrc == "Microphone");
+                    if (targetMuted_.contains(fwSrc) && !mutingFwPlaybackInCreator && !mutingFwMicInAudience) {
+                        targetMuted_[fwSrc] = (fwSrc == "Microphone")
+                            ? audienceSrcMuted_["Microphone"]
+                            : (creatorSrcMuted_.contains(fwSrc) ? creatorSrcMuted_[fwSrc] : false);
                         lastMuteEdit_[fwSrc] = now;
                         pendingMuteWrite_[fwSrc] = true;
+                        immediateMuteWrite = std::make_pair(fwSrc, targetMuted_[fwSrc]);
                     }
                     uiPushRequested_.store(true);
                 } else {
@@ -1077,6 +1130,12 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
         }
     }
 
+    if (immediateVolWrite.has_value()) {
+        (void)audio_.setSourceVolume(immediateVolWrite->first, immediateVolWrite->second);
+    }
+    if (immediateMuteWrite.has_value()) {
+        (void)audio_.setSourceMute(immediateMuteWrite->first, immediateMuteWrite->second);
+    }
     if (pluginEncEvent.has_value()) {
         const auto& [aid, delta, pressed, prms] = *pluginEncEvent;
         plugins_.triggerEncoderEvent(aid, delta, pressed, prms);
@@ -1188,6 +1247,7 @@ void OpenStreamEngine::renderLoop(std::stop_token stoken) {
         LiveTileData live;
         PageConfig pageSnap;
         LcdTheme themeSnap;
+        std::string lcdFontSnap;
         int activePageSnap = 0;
         int totalPagesSnap = 1;
         int brightSnap = 100;
@@ -1286,6 +1346,7 @@ void OpenStreamEngine::renderLoop(std::stop_token stoken) {
                 pageSnap = config_.pages[static_cast<size_t>(activePageSnap)];
             }
             themeSnap = getLcdTheme(config_.general.lcdTheme);
+            lcdFontSnap = config_.general.lcdFont;
             brightSnap = config_.general.lcdBrightness;
 
             snap.hardwareConnected = hwConnected_;
@@ -1331,6 +1392,7 @@ void OpenStreamEngine::renderLoop(std::stop_token stoken) {
         //    Note: Always render even if pageSnap.tiles is empty so empty pages clear the LCD properly!
         const auto sinceLcdMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastLcdPostTime).count();
         if (readyForLcd && sinceLcdMs >= 80) {
+            compositor_.setFont(lcdFontSnap);
             if (compositor_.renderPage(pageSnap, themeSnap, live, activePageSnap, totalPagesSnap, frame, brightSnap)) {
                 const bool dirty = (frame.size() != lastSubmittedFrame.size()) ||
                                    (std::memcmp(frame.data(), lastSubmittedFrame.data(), frame.size()) != 0);

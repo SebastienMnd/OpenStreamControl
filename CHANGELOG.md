@@ -6,6 +6,18 @@ Toutes les évolutions notables du **cœur d'OpenStreamControl** (dédié au **H
 
 ---
 
+## [v1.0.4] — Personnalisation de la police LCD, Onglet Apparence & Synchro audio Creator/Windows
+
+### Nouveautés
+- **Sélecteur de police LCD pour le Stream 200 XLR** : détection automatique des polices TrueType / OpenType système (`.ttf` / `.otf`) avec appariement Regular/Bold, import de police personnalisée et chargement à chaud dans le moteur Blend2D (`general.lcdFont`).
+- **Onglet « Apparence » dans les paramètres** : regroupe le sélecteur déroulant de **Thème LCD**, le sélecteur déroulant de **Police LCD** (+ Parcourir) et le mode d'interface (*Sombre / Clair / Système*), en remplaçant l'ancien onglet *Thèmes*.
+
+### Correctifs
+- **Synchronisation audio Creator / Audience & Mélangeur Windows** : en mode **CREATOR**, les encodeurs synchronisent désormais le DSP interne (`0..7`) et le Mélangeur audio de Windows sur la même valeur (supprimant tout retour en arrière), tandis que le mode **AUDIENCE** pilote indépendamment le bus DSP secondaire (`8..15`) sans perturber Windows.
+- **CI Multi-OS** : SHA-256 portable C++20 sous Linux/macOS, garde WASAPI dans les tests unitaires et build macOS sur tags de release.
+
+---
+
 ## [v1.0.3] — Authentification OAuth 1 clic & Correctifs multi-OS
 
 ### Nouveautés

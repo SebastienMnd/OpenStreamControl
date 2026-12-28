@@ -68,6 +68,7 @@ struct PageConfig {
 struct GeneralSettings {
     std::string appTheme = "dark";       // "dark" | "light" | "auto"
     std::string lcdTheme = "midnight";   // "midnight" | "amber" | "nordic" | "emerald" | "daylight"
+    std::string lcdFont = "";            // "" = default system font, or font path/id (.ttf/.otf)
     std::string lineOutSource = "audience"; // "audience" | "creator" | "microphone" | "line_in"
     int lcdBrightness = 100;             // 20..100
     int encoderSensitivity = 3;          // 1..10 (3 = ~0.0025/tick, fine control)

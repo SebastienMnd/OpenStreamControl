@@ -272,6 +272,7 @@ json toJson(const AppConfig& cfg) {
         {"general", {
             {"appTheme", cfg.general.appTheme},
             {"lcdTheme", cfg.general.lcdTheme},
+            {"lcdFont", cfg.general.lcdFont},
             {"lineOutSource", cfg.general.lineOutSource},
             {"lcdBrightness", cfg.general.lcdBrightness},
             {"encoderSensitivity", cfg.general.encoderSensitivity},
@@ -301,6 +302,7 @@ AppConfig appConfigFromJson(const json& j) {
         const auto& g = j["general"];
         cfg.general.appTheme = g.value("appTheme", "dark");
         cfg.general.lcdTheme = g.value("lcdTheme", "midnight");
+        cfg.general.lcdFont = g.value("lcdFont", "");
         cfg.general.lineOutSource = g.value("lineOutSource", "audience");
         cfg.general.lcdBrightness = std::clamp(g.value("lcdBrightness", 100), 0, 100);
         cfg.general.encoderSensitivity = std::clamp(g.value("encoderSensitivity", 3), 1, 10);

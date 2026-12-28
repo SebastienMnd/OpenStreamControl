@@ -91,6 +91,7 @@ public:
     void nextPage();
     void prevPage();
     void setLcdTheme(std::string_view themeId);
+    void setLcdFont(std::string_view fontId);
     void cycleLcdTheme();
     void setLcdBrightness(int percent0to100);
     void setLineOutSource(std::string_view sourceId); // "audience" | "creator" | "microphone" | "line_in"

@@ -2,10 +2,19 @@
 
 #include <blend2d/blend2d.h>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <filesystem>
 #include <format>
+#include <map>
 
 namespace osc {
 
@@ -64,9 +73,17 @@ struct TileCompositor::Impl {
     BLFontFace faceRegular;
     BLFontFace faceBold;
     bool fontLoaded = false;
+    std::string currentFontId = "__uninitialized__";
 
     Impl() {
         canvas.create(kW, kH, BL_FORMAT_PRGB32);
+        loadFont("");
+    }
+
+    void loadDefaultFont() {
+        faceRegular.reset();
+        faceBold.reset();
+        fontLoaded = false;
 
         const std::filesystem::path regularCandidates[] = {
             "C:/Windows/Fonts/segoeui.ttf",
@@ -97,6 +114,49 @@ struct TileCompositor::Impl {
         }
     }
 
+    bool loadFont(std::string_view fontIdOrPath) {
+        std::string key(fontIdOrPath);
+        if (key == currentFontId) return fontLoaded;
+
+        if (key.empty() || key == "default") {
+            loadDefaultFont();
+            currentFontId = key;
+            return fontLoaded;
+        }
+
+        std::string regPath = key;
+        std::string boldPath;
+        const auto catalog = TileCompositor::listAvailableFonts();
+        for (const auto& f : catalog) {
+            if (f.id == key || f.regularPath == key || f.name == key) {
+                regPath = f.regularPath;
+                boldPath = f.boldPath;
+                break;
+            }
+        }
+
+        BLFontFace nextReg;
+        std::error_code ec;
+        if (!regPath.empty() && std::filesystem::exists(regPath, ec) &&
+            nextReg.create_from_file(regPath.c_str()) == BL_SUCCESS) {
+            BLFontFace nextBold;
+            if (!boldPath.empty() && std::filesystem::exists(boldPath, ec) &&
+                nextBold.create_from_file(boldPath.c_str()) == BL_SUCCESS) {
+                faceBold = std::move(nextBold);
+            } else {
+                faceBold = nextReg;
+            }
+            faceRegular = std::move(nextReg);
+            fontLoaded = true;
+            currentFontId = key;
+            return true;
+        }
+
+        loadDefaultFont();
+        currentFontId = key;
+        return fontLoaded;
+    }
+
     BLFont makeFont(float px, bool bold) const {
         BLFont f;
         if (fontLoaded) {
@@ -108,6 +168,156 @@ struct TileCompositor::Impl {
 
 TileCompositor::TileCompositor() : impl_(std::make_unique<Impl>()) {}
 TileCompositor::~TileCompositor() = default;
+
+bool TileCompositor::setFont(std::string_view fontIdOrPath) {
+    return impl_ ? impl_->loadFont(fontIdOrPath) : false;
+}
+
+std::vector<LcdFontInfo> TileCompositor::listAvailableFonts() {
+    auto toLower = [](std::string s) {
+        for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    auto trim = [](std::string s) {
+        while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front()))) s.erase(s.begin());
+        while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back()))) s.pop_back();
+        return s;
+    };
+    auto isExcludedName = [&](const std::string& lowerName) {
+        static constexpr const char* kBad[] = {
+            "italic", "oblique", "symbol", "wingdings", "webdings", "marlett",
+            "holomdl", "mdl2", "fluent icons", "emoji", "condensed", "narrow",
+            "extralight", "extra light", "ultralight", "semilight", "thin", "hairline"
+        };
+        for (const char* b : kBad) {
+            if (lowerName.find(b) != std::string::npos) return true;
+        }
+        return false;
+    };
+
+    std::map<std::string, LcdFontInfo> grouped; // key: lowercase family name
+
+#ifdef _WIN32
+    auto wideToUtf8 = [](const std::wstring& w) -> std::string {
+        if (w.empty()) return {};
+        const int n = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+        if (n <= 0) return {};
+        std::string out(static_cast<size_t>(n), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, w.c_str(), static_cast<int>(w.size()), out.data(), n, nullptr, nullptr);
+        return out;
+    };
+
+    const std::filesystem::path winFontsDir = "C:/Windows/Fonts";
+    auto scanRegKey = [&](HKEY root, const wchar_t* subKey) {
+        HKEY hKey = nullptr;
+        if (RegOpenKeyExW(root, subKey, 0, KEY_READ, &hKey) != ERROR_SUCCESS) return;
+        DWORD idx = 0;
+        wchar_t valName[512]{};
+        BYTE data[1024]{};
+        for (;;) {
+            DWORD nameLen = 512;
+            DWORD dataLen = sizeof(data);
+            DWORD type = 0;
+            LONG rc = RegEnumValueW(hKey, idx++, valName, &nameLen, nullptr, &type, data, &dataLen);
+            if (rc == ERROR_NO_MORE_ITEMS) break;
+            if (rc != ERROR_SUCCESS || type != REG_SZ) continue;
+
+            std::wstring wFile(reinterpret_cast<const wchar_t*>(data), (dataLen / sizeof(wchar_t)));
+            while (!wFile.empty() && wFile.back() == L'\0') wFile.pop_back();
+            std::string fileUtf8 = wideToUtf8(wFile);
+            std::string fileLower = toLower(fileUtf8);
+            if (!fileLower.ends_with(".ttf") && !fileLower.ends_with(".otf")) continue;
+
+            std::filesystem::path fullPath(fileUtf8);
+            if (fullPath.is_relative()) fullPath = winFontsDir / fullPath;
+            std::error_code ec;
+            if (!std::filesystem::exists(fullPath, ec)) continue;
+            std::string normPath = fullPath.generic_string();
+
+            std::string disp = wideToUtf8(std::wstring(valName, nameLen));
+            if (auto p = disp.find(" ("); p != std::string::npos) disp = disp.substr(0, p);
+            disp = trim(disp);
+            if (disp.empty()) continue;
+
+            std::string lower = toLower(disp);
+            if (isExcludedName(lower)) continue;
+
+            bool isBold = false;
+            if (lower.ends_with(" bold")) {
+                isBold = true;
+                disp = trim(disp.substr(0, disp.size() - 5));
+                lower = toLower(disp);
+            } else if (lower.ends_with(" regular")) {
+                disp = trim(disp.substr(0, disp.size() - 8));
+                lower = toLower(disp);
+            } else if (lower.find(" bold") != std::string::npos || lower.find(" light") != std::string::npos ||
+                       lower.find(" semibold") != std::string::npos || lower.find(" black") != std::string::npos ||
+                       lower.find(" medium") != std::string::npos) {
+                continue;
+            }
+            if (disp.empty()) continue;
+
+            auto& entry = grouped[lower];
+            if (entry.name.empty()) entry.name = disp;
+            if (isBold) {
+                if (entry.boldPath.empty()) entry.boldPath = normPath;
+            } else {
+                entry.id = normPath;
+                entry.regularPath = normPath;
+            }
+        }
+        RegCloseKey(hKey);
+    };
+
+    scanRegKey(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts");
+    scanRegKey(HKEY_CURRENT_USER,  L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts");
+#else
+    const std::filesystem::path dirs[] = {
+        "/usr/share/fonts/truetype",
+        "/usr/share/fonts/opentype",
+        "/System/Library/Fonts",
+        "/Library/Fonts"
+    };
+    std::error_code ec;
+    for (const auto& dir : dirs) {
+        if (!std::filesystem::exists(dir, ec)) continue;
+        for (const auto& it : std::filesystem::recursive_directory_iterator(dir, ec)) {
+            if (!it.is_regular_file(ec)) continue;
+            const auto ext = toLower(it.path().extension().string());
+            if (ext != ".ttf" && ext != ".otf") continue;
+            std::string stem = it.path().stem().string();
+            std::string lower = toLower(stem);
+            if (isExcludedName(lower)) continue;
+            bool isBold = false;
+            if (lower.ends_with("-bold") || lower.ends_with(" bold")) {
+                isBold = true;
+                stem = trim(stem.substr(0, stem.size() - 5));
+                lower = toLower(stem);
+            }
+            auto& entry = grouped[lower];
+            if (entry.name.empty()) entry.name = stem;
+            if (isBold) {
+                if (entry.boldPath.empty()) entry.boldPath = it.path().generic_string();
+            } else {
+                entry.id = it.path().generic_string();
+                entry.regularPath = entry.id;
+            }
+        }
+    }
+#endif
+
+    std::vector<LcdFontInfo> out;
+    out.reserve(grouped.size());
+    for (auto& [k, v] : grouped) {
+        if (!v.regularPath.empty()) {
+            out.push_back(std::move(v));
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const LcdFontInfo& a, const LcdFontInfo& b) {
+        return a.name < b.name;
+    });
+    return out;
+}
 
 bool TileCompositor::hasFont() const noexcept {
     return impl_ && impl_->fontLoaded;
