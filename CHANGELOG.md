@@ -6,6 +6,17 @@ Toutes les évolutions notables du **cœur d'OpenStreamControl** (dédié au **H
 
 ---
 
+## [v1.0.3] — Authentification OAuth 1 clic & Correctifs multi-OS
+
+### Nouveautés
+- **Moteur natif OAuth 2.0 en 1 clic (`OAuthClient`)** : serveur loopback local éphémère (`127.0.0.1`) + protocole IPC local + relais **Cloudflare Worker** (`oauth-worker/`), avec bouton de connexion 1 clic et gestion automatique des jetons dans le modal de configuration.
+
+### Correctifs
+- **Stabilité IPC JSON** : lecture tolérante aux champs `null` dans les réponses IPC et protection d'exception sur le thread OAuth asynchrone.
+- **Compilation Linux / macOS (`libusb-1.0`)** : correction des en-têtes et des handles internes du backend `libusb`.
+
+---
+
 ## [v1.0.2] — Correctif affichage fenêtre au réveil du System Tray
 
 ### Correctifs
