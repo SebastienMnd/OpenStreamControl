@@ -198,6 +198,52 @@ int main() {
     std::atomic<bool> stopAtomic{false};
     bool stop = false;
     bool wake = false;
+    std::string refreshedAccessToken;
+    std::string refreshedRefreshToken;
+
+    auto tryRefreshTwitch = [&](const std::map<std::string, std::string>& p) -> std::string {
+        std::string ref;
+        {
+            std::lock_guard<std::mutex> lk(mtx);
+            ref = refreshedRefreshToken.empty() ? getP(p, "refreshToken") : refreshedRefreshToken;
+        }
+        std::string wrk = getP(p, "oauthWorkerUrl");
+        if (ref.empty() || wrk.empty()) return {};
+        while (!wrk.empty() && wrk.back() == '/') wrk.pop_back();
+        auto r = httpRequest("POST", wrk + "/twitch/refresh", json{{"refresh_token", ref}}.dump(), {}, 5000);
+        if (!r.ok) return {};
+        try {
+            auto j = json::parse(r.body);
+            std::string nt = j.value("access_token", "");
+            std::string nr = j.value("refresh_token", "");
+            if (!nt.empty()) {
+                std::lock_guard<std::mutex> lk(mtx);
+                refreshedAccessToken = nt;
+                if (!nr.empty()) refreshedRefreshToken = nr;
+                return nt;
+            }
+        } catch (...) {}
+        return {};
+    };
+
+    auto twitchHttp = [&](const std::string& method, const std::string& url,
+                          const std::string& body, const std::map<std::string, std::string>& p,
+                          const std::vector<std::pair<std::string, std::string>>& hdrs,
+                          int timeoutMs = 5000) -> HttpResponse {
+        std::string rawTok = getP(p, "accessToken");
+        {
+            std::lock_guard<std::mutex> lk(mtx);
+            if (!refreshedAccessToken.empty()) rawTok = refreshedAccessToken;
+        }
+        auto res = httpRequest(method, url, body, bearer(rawTok), timeoutMs, false, hdrs);
+        if (res.statusCode == 401) {
+            std::string nt = tryRefreshTwitch(p);
+            if (!nt.empty()) {
+                res = httpRequest(method, url, body, bearer(nt), timeoutMs, false, hdrs);
+            }
+        }
+        return res;
+    };
 
     std::thread chatWorker([&]() {
         runTwitchChatLoop(stopAtomic, mtx, tiles, app);
@@ -237,7 +283,7 @@ int main() {
                         continue;
                     }
                     const std::string url = "https://api.twitch.tv/helix/streams?user_login=" + urlEncode(ch);
-                    const auto res = httpRequest("GET", url, {}, tok, 5000, false, hdrs);
+                    const auto res = twitchHttp("GET", url, {}, t.params, hdrs, 5000);
                     if (!res.ok) {
                         app.updateTile(t.tileUid, "TWITCH", "ERR", res.error, "ERR", "#EF4444", -1.0f);
                         continue;
@@ -264,7 +310,7 @@ int main() {
                         continue;
                     }
                     const std::string url = "https://api.twitch.tv/helix/channels/followers?broadcaster_id=" + urlEncode(bid) + "&first=1";
-                    const auto res = httpRequest("GET", url, {}, tok, 5000, false, hdrs);
+                    const auto res = twitchHttp("GET", url, {}, t.params, hdrs, 5000);
                     if (!res.ok) {
                         app.updateTile(t.tileUid, "FOLLOWERS", "ERR", res.error, "ERR", "#EF4444", -1.0f);
                         continue;
@@ -305,16 +351,16 @@ int main() {
 
         if (actionId == "create_marker") {
             json body = {{"user_id", bid}, {"description", getP(params, "description", "Moment fort")}};
-            auto res = httpRequest("POST", "https://api.twitch.tv/helix/streams/markers", body.dump(), tok, 6000, false, hdrs);
+            auto res = twitchHttp("POST", "https://api.twitch.tv/helix/streams/markers", body.dump(), params, hdrs, 6000);
             if (!res.ok) app.log("error", "Twitch marker: " + res.error);
         } else if (actionId == "create_clip") {
-            auto res = httpRequest("POST", "https://api.twitch.tv/helix/clips?broadcaster_id=" + urlEncode(bid), "{}", tok, 6000, false, hdrs);
+            auto res = twitchHttp("POST", "https://api.twitch.tv/helix/clips?broadcaster_id=" + urlEncode(bid), "{}", params, hdrs, 6000);
             if (!res.ok) app.log("error", "Twitch clip: " + res.error);
         } else if (actionId == "run_ad") {
             int len = 60;
             try { len = std::stoi(getP(params, "length", "60")); } catch (...) {}
             json body = {{"broadcaster_id", bid}, {"length", len}};
-            auto res = httpRequest("POST", "https://api.twitch.tv/helix/channels/commercial", body.dump(), tok, 6000, false, hdrs);
+            auto res = twitchHttp("POST", "https://api.twitch.tv/helix/channels/commercial", body.dump(), params, hdrs, 6000);
             if (!res.ok) app.log("error", "Twitch ad: " + res.error);
         }
     });

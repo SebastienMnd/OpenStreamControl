@@ -7,6 +7,7 @@
   "icon": "SP",
   "runtime": "native",
   "entry": "osc-plugin-spotify.exe",
+  "oauth": { "provider": "spotify", "label": "Connecter avec Spotify" },
   "settings": [
     { "key": "accessToken", "label": "Spotify OAuth Access Token", "type": "password", "default": "" }
   ],

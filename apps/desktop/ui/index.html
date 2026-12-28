@@ -3455,6 +3455,28 @@ function closePluginSettingsModal() {
   activePluginSettingsObj = null;
 }
 
+const OAUTH_ADVANCED_KEYS = new Set(["clientId", "clientSecret", "accessToken", "refreshToken", "broadcasterId", "oauthWorkerUrl", "oauthAccount"]);
+const OAUTH_BRAND = {
+  discord: { color: "#5865F2", label: "Connecter avec Discord", hint: "Ouvre la fenêtre d'autorisation directement dans Discord (comme Stream Deck)." },
+  twitch:  { color: "#9146FF", label: "Connecter avec Twitch",  hint: "Ouvre votre navigateur pour autoriser Twitch et remplit automatiquement chaîne & ID." },
+  spotify: { color: "#1DB954", label: "Connecter avec Spotify", hint: "Ouvre votre navigateur pour autoriser Spotify avec rafraîchissement automatique du jeton." }
+};
+
+function renderPluginSettingField(f, container) {
+  const val = activePluginSettingsDraft[f.key] !== undefined ? activePluginSettingsDraft[f.key] : (f.default || "");
+  const fd = document.createElement("div");
+  fd.className = "field";
+  fd.style.margin = "0";
+  if (f.type === "select" && Array.isArray(f.options)) {
+    fd.innerHTML = `<label>${f.label}</label><select>${f.options.map(o => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+    fd.querySelector("select").onchange = (e) => { activePluginSettingsDraft[f.key] = e.target.value; };
+  } else {
+    fd.innerHTML = `<label>${f.label}</label><input type="${f.type === "password" ? "password" : f.type === "number" ? "number" : "text"}" value="${String(val).replace(/"/g, "&quot;")}" placeholder="${f.placeholder || ""}" />`;
+    fd.querySelector("input").oninput = (e) => { activePluginSettingsDraft[f.key] = e.target.value; };
+  }
+  container.appendChild(fd);
+}
+
 function openPluginSettingsModal(pluginObj) {
   if (!pluginObj) return;
   activePluginSettingsObj = pluginObj;
@@ -3465,20 +3487,90 @@ function openPluginSettingsModal(pluginObj) {
 
   const box = $("#plSetFields");
   box.innerHTML = "";
-  (pluginObj.settingsSchema || []).forEach(f => {
-    const val = activePluginSettingsDraft[f.key] !== undefined ? activePluginSettingsDraft[f.key] : (f.default || "");
-    const fd = document.createElement("div");
-    fd.className = "field";
-    fd.style.margin = "0";
-    if (f.type === "select" && Array.isArray(f.options)) {
-      fd.innerHTML = `<label>${f.label}</label><select>${f.options.map(o => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
-      fd.querySelector("select").onchange = (e) => { activePluginSettingsDraft[f.key] = e.target.value; };
-    } else {
-      fd.innerHTML = `<label>${f.label}</label><input type="${f.type === "password" ? "password" : f.type === "number" ? "number" : "text"}" value="${String(val).replace(/"/g, "&quot;")}" placeholder="${f.placeholder || ""}" />`;
-      fd.querySelector("input").oninput = (e) => { activePluginSettingsDraft[f.key] = e.target.value; };
+
+  const provider = pluginObj.oauthProvider || "";
+  if (provider && OAUTH_BRAND[provider]) {
+    const br = OAUTH_BRAND[provider];
+    const hasToken = !!(activePluginSettingsDraft.accessToken && activePluginSettingsDraft.accessToken.trim());
+    const acct = activePluginSettingsDraft.oauthAccount || (hasToken ? "Compte connecté" : "");
+    const workerUrl = activePluginSettingsDraft.oauthWorkerUrl || pluginObj.defaultOAuthWorkerUrl || "";
+
+    const card = document.createElement("div");
+    card.style.cssText = "background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px";
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span style="font-size:12px;font-weight:700;color:var(--text)">Connexion rapide (OAuth)</span>
+        <span id="plOAuthBadge" class="pill-badge ${hasToken ? "on" : "off"}">${hasToken ? `✓ ${acct}` : "Non connecté"}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-muted);line-height:1.4">${br.hint}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" id="plOAuthConnectBtn" class="btn-primary" style="flex:1;background:${br.color};border-color:${br.color}">
+          ${hasToken ? `Reconnecter ${pluginObj.name}` : (pluginObj.oauthLabel || br.label)}
+        </button>
+        ${hasToken ? `<button type="button" id="plOAuthDisconnectBtn" class="btn-ghost" style="padding:7px 10px">Déconnecter</button>` : ""}
+      </div>
+      <div id="plOAuthStatus" style="font-size:11px;color:var(--text-muted);display:none"></div>
+    `;
+    box.appendChild(card);
+
+    card.querySelector("#plOAuthConnectBtn").onclick = () => {
+      const btn = card.querySelector("#plOAuthConnectBtn");
+      const st = card.querySelector("#plOAuthStatus");
+      btn.disabled = true;
+      btn.textContent = provider === "discord" ? "Validez dans Discord…" : "En attente du navigateur…";
+      st.style.display = "block";
+      st.style.color = "var(--text-muted)";
+      st.textContent = provider === "discord"
+        ? "Une fenêtre d'autorisation va s'ouvrir dans Discord."
+        : "Complétez la connexion dans l'onglet de votre navigateur.";
+      if (IS_NATIVE) {
+        sendNative({
+          cmd: "startPluginOAuth",
+          pluginId: pluginObj.id,
+          provider,
+          workerUrl: activePluginSettingsDraft.oauthWorkerUrl || workerUrl
+        });
+      }
+    };
+    const discBtn = card.querySelector("#plOAuthDisconnectBtn");
+    if (discBtn) {
+      discBtn.onclick = () => {
+        if (IS_NATIVE) sendNative({ cmd: "disconnectPluginOAuth", pluginId: pluginObj.id });
+        activePluginSettingsDraft.accessToken = "";
+        activePluginSettingsDraft.refreshToken = "";
+        activePluginSettingsDraft.oauthAccount = "";
+        pluginObj.settings = { ...activePluginSettingsDraft };
+        toast(`${pluginObj.name} déconnecté`);
+        renderPalette();
+        openPluginSettingsModal(pluginObj);
+      };
     }
-    box.appendChild(fd);
-  });
+
+    const normalFields = (pluginObj.settingsSchema || []).filter(f => !OAUTH_ADVANCED_KEYS.has(f.key));
+    const advFields    = (pluginObj.settingsSchema || []).filter(f => OAUTH_ADVANCED_KEYS.has(f.key));
+    normalFields.forEach(f => renderPluginSettingField(f, box));
+
+    const det = document.createElement("details");
+    det.className = "changelog-item";
+    det.style.marginTop = "2px";
+    det.innerHTML = `<summary style="font-size:11.5px;color:var(--text-muted)"><span>Configuration avancée (Worker OAuth / clés manuelles)</span><svg class="changelog-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary><div class="adv-oauth-fields" style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;border-top:1px solid var(--border)"></div>`;
+    const advBox = det.querySelector(".adv-oauth-fields");
+    renderPluginSettingField({
+      key: "oauthWorkerUrl",
+      label: "URL du Worker OAuth (Cloudflare)",
+      type: "text",
+      default: pluginObj.defaultOAuthWorkerUrl || "",
+      placeholder: "https://openstreamcontrol-oauth.<compte>.workers.dev"
+    }, advBox);
+    advFields.forEach(f => {
+      if (f.key !== "oauthWorkerUrl" && f.key !== "oauthAccount" && f.key !== "refreshToken") {
+        renderPluginSettingField(f, advBox);
+      }
+    });
+    box.appendChild(det);
+  } else {
+    (pluginObj.settingsSchema || []).forEach(f => renderPluginSettingField(f, box));
+  }
 
   $("#pluginSettingsModal").classList.add("open");
 }
@@ -7299,6 +7391,25 @@ if (IS_NATIVE) {
       themeStoreItems = Array.isArray(msg.themes) ? msg.themes : [];
       installedCustomThemes = Array.isArray(msg.installedThemes) ? msg.installedThemes : [];
       renderThemeStore();
+    } else if (msg.type === "pluginOAuthResult") {
+      if (Array.isArray(msg.plugins)) {
+        state.plugins = msg.plugins;
+        renderPalette();
+        renderPlugins();
+      }
+      const updated = (state.plugins || []).find(p => p.id === msg.pluginId);
+      if (msg.ok) {
+        toast(`✓ Connecté à ${updated ? updated.name : msg.provider}${msg.account ? ` (${msg.account})` : ""}`);
+        if (activePluginSettingsObj && activePluginSettingsObj.id === msg.pluginId && updated) {
+          openPluginSettingsModal(updated);
+        }
+      } else {
+        toast(`Échec connexion OAuth : ${msg.error || "erreur inconnue"}`);
+        const st = $("#plOAuthStatus");
+        const btn = $("#plOAuthConnectBtn");
+        if (st) { st.style.display = "block"; st.style.color = "var(--danger)"; st.textContent = msg.error || "Connexion annulée"; }
+        if (btn) { btn.disabled = false; btn.textContent = "Réessayer la connexion"; }
+      }
     } else if (msg.type === "storeInstallResult") {
       if (msg.ok) {
         if (msg.kind === "plugin" && Array.isArray(msg.plugins)) {

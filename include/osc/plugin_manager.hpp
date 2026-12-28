@@ -60,6 +60,8 @@ struct PluginManifest {
     std::string icon;        // short emoji / badge or SVG name
     std::string runtime = "native"; // "native" | "python" | "node" | "powershell"
     std::string entry;       // relative path to executable/script inside plugin folder
+    std::string oauthProvider; // optional: "discord" | "twitch" | "spotify" (1-click Worker OAuth)
+    std::string oauthLabel;    // optional button label, e.g. "Connecter avec Discord"
     std::filesystem::path directory;
     std::vector<PluginFieldSchema> settingsSchema;
     std::vector<PluginActionDecl> actions;

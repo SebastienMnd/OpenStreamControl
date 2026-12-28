@@ -7,9 +7,11 @@
   "icon": "DC",
   "runtime": "native",
   "entry": "osc-plugin-discord.exe",
+  "oauth": { "provider": "discord", "label": "Connecter avec Discord" },
   "settings": [
+    { "key": "accessToken",  "label": "Discord OAuth Access Token",          "type": "password", "default": "" },
     { "key": "clientId",     "label": "Discord App Client ID (RPC IPC)",     "type": "text",     "default": "", "placeholder": "Discord Developer Portal -> Application ID" },
-    { "key": "clientSecret", "label": "Discord App Client Secret (RPC IPC)", "type": "password", "default": "", "placeholder": "OAuth2 -> Client Secret" },
+    { "key": "clientSecret", "label": "Discord App Client Secret (manuel)",  "type": "password", "default": "", "placeholder": "Uniquement si sans Worker OAuth" },
     { "key": "webhookUrl",   "label": "URL Webhook Discord (annonces)",      "type": "password", "default": "", "placeholder": "https://discord.com/api/webhooks/..." },
     { "key": "username",     "label": "Nom affiché (Webhook)",               "type": "text",     "default": "OpenStream Control" }
   ],
@@ -60,7 +62,7 @@
       "minHeight": 2,
       "defaultWidth": 2,
       "defaultHeight": 2,
-      "requiresSettings": ["clientId", "clientSecret"],
+      "requiresSettings": ["accessToken"],
       "params": [
         { "key": "refreshSec", "label": "Rafraîchissement (sec)", "type": "number", "default": "3" }
       ]

@@ -7,6 +7,7 @@
   "icon": "TW",
   "runtime": "native",
   "entry": "osc-plugin-twitch.exe",
+  "oauth": { "provider": "twitch", "label": "Connecter avec Twitch" },
   "settings": [
     { "key": "channel",       "label": "Nom de chaîne Twitch",           "type": "text",     "default": "", "placeholder": "ex. kamet0, gotaga..." },
     { "key": "clientId",      "label": "Twitch Client-ID (API / OAuth)", "type": "text",     "default": "" },

@@ -43,6 +43,26 @@ int main() {
     bool isPlayingCached = false;
     int spotifyVolume = 70;
     std::string lastTrackId;
+    std::string refreshedAccessToken;
+
+    auto tryRefreshSpotify = [&](const std::map<std::string, std::string>& p) -> std::string {
+        const std::string ref = getP(p, "refreshToken");
+        std::string wrk = getP(p, "oauthWorkerUrl");
+        if (ref.empty() || wrk.empty()) return {};
+        while (!wrk.empty() && wrk.back() == '/') wrk.pop_back();
+        auto r = httpRequest("POST", wrk + "/spotify/refresh", json{{"refresh_token", ref}}.dump(), {}, 5000);
+        if (!r.ok) return {};
+        try {
+            auto j = json::parse(r.body);
+            std::string nt = j.value("access_token", "");
+            if (!nt.empty()) {
+                std::lock_guard<std::mutex> lk(mtx);
+                refreshedAccessToken = nt;
+                return nt;
+            }
+        } catch (...) {}
+        return {};
+    };
 
     std::thread worker([&]() {
         while (true) {
@@ -60,13 +80,24 @@ int main() {
             }
 
             for (const auto& t : localTiles) {
-                const std::string tok = bearer(getP(t.params, "accessToken"));
+                std::string rawTok;
+                {
+                    std::lock_guard<std::mutex> lk(mtx);
+                    rawTok = !refreshedAccessToken.empty() ? refreshedAccessToken : getP(t.params, "accessToken");
+                }
+                const std::string tok = bearer(rawTok);
                 if (tok.empty()) {
                     app.updateTile(t.tileUid, "SPOTIFY", "CONFIG", "OAuth Token", "CFG", "#1DB954", -1.0f);
                     continue;
                 }
 
-                const auto res = httpRequest("GET", "https://api.spotify.com/v1/me/player", {}, tok, 4500);
+                auto res = httpRequest("GET", "https://api.spotify.com/v1/me/player", {}, tok, 4500);
+                if (res.statusCode == 401) {
+                    const std::string nt = tryRefreshSpotify(t.params);
+                    if (!nt.empty()) {
+                        res = httpRequest("GET", "https://api.spotify.com/v1/me/player", {}, bearer(nt), 4500);
+                    }
+                }
                 if (res.statusCode == 204) {
                     app.updateTile(t.tileUid, "SPOTIFY", "En veille", "Aucune lecture", "IDLE", "#94A3B8", -1.0f);
                     continue;

@@ -134,6 +134,10 @@ std::optional<PluginManifest> parsePluginManifest(const std::filesystem::path& m
     m.runtime     = j.value("runtime", "native");
     m.entry       = j.value("entry", "");
     m.directory   = manifestPath.parent_path();
+    if (j.contains("oauth") && j["oauth"].is_object()) {
+        m.oauthProvider = j["oauth"].value("provider", "");
+        m.oauthLabel    = j["oauth"].value("label", "");
+    }
 
     if (m.id.empty() || m.name.empty() || m.entry.empty()) {
         if (errorOut) *errorOut = "Manifest incomplet (id, name et entry sont requis)";

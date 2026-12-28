@@ -1,5 +1,6 @@
 #include "osc/ipc_bridge.hpp"
 #include "osc/hercules_xml.hpp"
+#include "osc/oauth_client.hpp"
 #include "osc/store_manager.hpp"
 #include "osc/updater.hpp"
 #include "osc/version.hpp"
@@ -176,6 +177,9 @@ json pluginsToJson(const std::vector<PluginRuntimeInfo>& plugins) {
             {"description", p.manifest.description},
             {"icon", p.manifest.icon},
             {"runtime", p.manifest.runtime},
+            {"oauthProvider", p.manifest.oauthProvider},
+            {"oauthLabel", p.manifest.oauthLabel},
+            {"defaultOAuthWorkerUrl", std::string(kDefaultOAuthWorkerUrl)},
             {"enabled", p.enabled},
             {"running", p.running},
             {"status", p.status},
@@ -501,6 +505,63 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
                 if (v.is_string()) s[k] = v.get<std::string>();
             }
             engine_.pluginManager().setPluginSettings(pid, s);
+            return json{
+                {"type", "pluginsList"},
+                {"pluginsDir", engine_.paths().pluginsDir.string()},
+                {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())}
+            }.dump();
+        }
+        if (cmd == "startPluginOAuth") {
+            const std::string pid = msg.value("pluginId", "");
+            const std::string provider = msg.value("provider", "");
+            const std::string workerUrl = msg.value("workerUrl", std::string(kDefaultOAuthWorkerUrl));
+            auto cb = asyncReply_;
+            std::thread([this, pid, provider, workerUrl, cb = std::move(cb)]() {
+                OAuthResult res = (provider == "discord")
+                    ? OAuthClient::runDiscordIpcFlow(workerUrl)
+                    : OAuthClient::runBrowserFlow(provider, workerUrl);
+
+                if (res.ok && !pid.empty()) {
+                    std::map<std::string, std::string> merged;
+                    for (const auto& p : engine_.pluginManager().listPlugins()) {
+                        if (p.manifest.id == pid) {
+                            merged = p.settings;
+                            break;
+                        }
+                    }
+                    for (const auto& [k, v] : res.settingsPatch) {
+                        merged[k] = v;
+                    }
+                    engine_.pluginManager().setPluginSettings(pid, merged);
+                }
+
+                if (cb) {
+                    cb(json{
+                        {"type", "pluginOAuthResult"},
+                        {"pluginId", pid},
+                        {"provider", provider},
+                        {"ok", res.ok},
+                        {"account", res.account},
+                        {"error", res.error},
+                        {"plugins", pluginsToJson(engine_.pluginManager().listPlugins())}
+                    }.dump());
+                }
+            }).detach();
+            return {};
+        }
+        if (cmd == "disconnectPluginOAuth") {
+            const std::string pid = msg.value("pluginId", "");
+            std::map<std::string, std::string> merged;
+            for (const auto& p : engine_.pluginManager().listPlugins()) {
+                if (p.manifest.id == pid) {
+                    merged = p.settings;
+                    break;
+                }
+            }
+            merged["accessToken"] = "";
+            merged["refreshToken"] = "";
+            merged["oauthAccount"] = "";
+            engine_.pluginManager().setPluginSettings(pid, merged);
             return json{
                 {"type", "pluginsList"},
                 {"pluginsDir", engine_.paths().pluginsDir.string()},

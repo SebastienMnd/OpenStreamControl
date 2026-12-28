@@ -112,10 +112,15 @@ public:
 
     bool isConnected() const { return hPipe_ != INVALID_HANDLE_VALUE && authenticated_; }
 
-    bool connectAndAuth(const std::string& clientId, const std::string& clientSecret, std::string& errOut) {
+    bool connectAndAuth(const std::string& clientId,
+                        const std::string& clientSecret,
+                        const std::string& providedAccessToken,
+                        const std::string& refreshToken,
+                        const std::string& workerUrl,
+                        std::string& errOut) {
         close();
-        if (clientId.empty() || clientSecret.empty()) {
-            errOut = "Client ID/Secret manquant";
+        if (clientId.empty() || (clientSecret.empty() && providedAccessToken.empty() && workerUrl.empty())) {
+            errOut = "Connectez Discord via le bouton OAuth";
             return false;
         }
 
@@ -142,13 +147,36 @@ public:
             close(); errOut = "Discord READY non recu"; return false;
         }
 
-        // 3. Try cached OAuth2 access token first
-        std::string token = loadCachedToken(clientId);
+        // 3. Try provided/cached OAuth2 access token first
+        std::string token = !providedAccessToken.empty() ? providedAccessToken : loadCachedToken(clientId);
         if (!token.empty()) {
             auto authRes = sendCommand("AUTHENTICATE", {{"access_token", token}});
             if (authRes && authRes->value("evt", "") != "ERROR") {
+                saveCachedToken(clientId, token);
                 authenticated_ = true;
                 return true;
+            }
+        }
+
+        // 3b. Try automatic token refresh via Cloudflare OAuth Worker if refresh_token is available
+        if (!refreshToken.empty() && !workerUrl.empty()) {
+            std::string wBase = workerUrl;
+            while (!wBase.empty() && wBase.back() == '/') wBase.pop_back();
+            auto refRes = httpRequest("POST", wBase + "/discord/token",
+                                      json{{"refresh_token", refreshToken}}.dump(), {}, 6000);
+            if (refRes.ok) {
+                try {
+                    auto rj = json::parse(refRes.body);
+                    token = rj.value("access_token", "");
+                    if (!token.empty()) {
+                        auto authRes = sendCommand("AUTHENTICATE", {{"access_token", token}});
+                        if (authRes && authRes->value("evt", "") != "ERROR") {
+                            saveCachedToken(clientId, token);
+                            authenticated_ = true;
+                            return true;
+                        }
+                    }
+                } catch (...) {}
             }
         }
 
@@ -165,22 +193,35 @@ public:
             close(); errOut = "Code OAuth2 vide"; return false;
         }
 
-        // 5. Exchange code for access_token via Discord OAuth2 token endpoint
-        const std::string formBody =
-            "client_id=" + urlEncode(clientId) +
-            "&client_secret=" + urlEncode(clientSecret) +
-            "&grant_type=authorization_code" +
-            "&code=" + urlEncode(code) +
-            "&redirect_uri=http%3A%2F%2F127.0.0.1";
-        auto tokRes = httpRequest("POST", "https://discord.com/api/oauth2/token", formBody, {}, 6000, false,
-                                  {{"Content-Type", "application/x-www-form-urlencoded"}});
-        if (!tokRes.ok) {
-            close(); errOut = "Echange OAuth2 echoue (" + tokRes.error + ")"; return false;
+        // 5. Exchange code via Cloudflare OAuth Worker (preferred) OR direct clientSecret fallback
+        if (!workerUrl.empty() && clientSecret.empty()) {
+            std::string wBase = workerUrl;
+            while (!wBase.empty() && wBase.back() == '/') wBase.pop_back();
+            auto tokRes = httpRequest("POST", wBase + "/discord/token", json{{"code", code}}.dump(), {}, 6000);
+            if (!tokRes.ok) {
+                close(); errOut = "Echange Worker OAuth echoue (" + tokRes.error + ")"; return false;
+            }
+            try {
+                auto tj = json::parse(tokRes.body);
+                token = tj.value("access_token", "");
+            } catch (...) {}
+        } else {
+            const std::string formBody =
+                "client_id=" + urlEncode(clientId) +
+                "&client_secret=" + urlEncode(clientSecret) +
+                "&grant_type=authorization_code" +
+                "&code=" + urlEncode(code) +
+                "&redirect_uri=http%3A%2F%2F127.0.0.1";
+            auto tokRes = httpRequest("POST", "https://discord.com/api/oauth2/token", formBody, {}, 6000, false,
+                                      {{"Content-Type", "application/x-www-form-urlencoded"}});
+            if (!tokRes.ok) {
+                close(); errOut = "Echange OAuth2 echoue (" + tokRes.error + ")"; return false;
+            }
+            try {
+                auto tj = json::parse(tokRes.body);
+                token = tj.value("access_token", "");
+            } catch (...) {}
         }
-        try {
-            auto tj = json::parse(tokRes.body);
-            token = tj.value("access_token", "");
-        } catch (...) {}
         if (token.empty()) {
             close(); errOut = "Access token invalide"; return false;
         }
@@ -296,16 +337,19 @@ int main() {
 
             const std::string cid = getP(localSettings, "clientId");
             const std::string sec = getP(localSettings, "clientSecret");
+            const std::string tok = getP(localSettings, "accessToken");
+            const std::string ref = getP(localSettings, "refreshToken");
+            const std::string wrk = getP(localSettings, "oauthWorkerUrl");
             bool hasVoiceWidget = false;
             for (const auto& t : localTiles) {
                 if (t.widgetId == "voice_members") hasVoiceWidget = true;
             }
 
-            if (!cid.empty() && !sec.empty() && (!localTiles.empty())) {
+            if (!cid.empty() && (!sec.empty() || !tok.empty() || !wrk.empty()) && (!localTiles.empty())) {
                 std::lock_guard<std::mutex> rlk(rpcMtx);
                 std::string err;
                 if (!rpc.isConnected()) {
-                    rpc.connectAndAuth(cid, sec, err);
+                    rpc.connectAndAuth(cid, sec, tok, ref, wrk, err);
                 }
                 if (rpc.isConnected()) {
                     if (auto vs = rpc.sendCommand("GET_VOICE_SETTINGS"); vs && vs->contains("data")) {
@@ -377,13 +421,16 @@ int main() {
     app.onAction([&](const std::string& actionId, const std::string&, const std::map<std::string, std::string>& params) {
         const std::string cid = getP(params, "clientId");
         const std::string sec = getP(params, "clientSecret");
+        const std::string tok = getP(params, "accessToken");
+        const std::string ref = getP(params, "refreshToken");
+        const std::string wrk = getP(params, "oauthWorkerUrl");
 
         if (actionId == "toggle_mute" || actionId == "toggle_deafen") {
             bool handledByRpc = false;
-            if (!cid.empty() && !sec.empty()) {
+            if (!cid.empty() && (!sec.empty() || !tok.empty() || !wrk.empty())) {
                 std::lock_guard<std::mutex> rlk(rpcMtx);
                 std::string err;
-                if (!rpc.isConnected()) rpc.connectAndAuth(cid, sec, err);
+                if (!rpc.isConnected()) rpc.connectAndAuth(cid, sec, tok, ref, wrk, err);
                 if (rpc.isConnected()) {
                     bool curM = false, curD = false;
                     if (auto vs = rpc.sendCommand("GET_VOICE_SETTINGS"); vs && vs->contains("data")) {
