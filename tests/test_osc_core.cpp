@@ -229,7 +229,11 @@ void testWasapiCanonicalNamesAndInit() {
 
     osc::WasapiAudioEngine engine;
     std::string err;
+#ifdef _WIN32
     CHECK(engine.initialize(&err));
+#else
+    (void)engine.initialize(&err);
+#endif
     // Polling should succeed cleanly whether hardware is plugged in or not
     const auto hw = engine.pollHardwareMeters();
     const auto apps = engine.pollAppSessions();
