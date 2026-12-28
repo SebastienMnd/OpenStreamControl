@@ -2,7 +2,7 @@
 
 #ifndef _WIN32
 
-#include <libusb-1.0/libusb.h>
+#include <libusb.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,90 +15,95 @@ namespace {
 constexpr unsigned int kUsbTimeoutMs = 2000;
 } // namespace
 
-struct Stream200XlrWinUsb::Impl {
-    libusb_context* ctx = nullptr;
-    libusb_device_handle* handle = nullptr;
-    bool interfaceClaimed = false;
-
-    void close() {
-        if (handle) {
-            if (interfaceClaimed) {
-                libusb_release_interface(handle, kHsm02InterfaceNumber);
-                interfaceClaimed = false;
-            }
-            libusb_close(handle);
-            handle = nullptr;
-        }
-        if (ctx) {
-            libusb_exit(ctx);
-            ctx = nullptr;
-        }
-    }
-
-    ~Impl() { close(); }
-};
-
-Stream200XlrWinUsb::Stream200XlrWinUsb() : impl_(std::make_unique<Impl>()) {}
 Stream200XlrWinUsb::~Stream200XlrWinUsb() { close(); }
 
+uint8_t Stream200XlrWinUsb::nextUniqueId() noexcept {
+    uint8_t v = ++seqCounter_;
+    if (v == 0) v = ++seqCounter_;
+    return v;
+}
+
 bool Stream200XlrWinUsb::isOpen() const noexcept {
-    return impl_ && impl_->handle != nullptr;
+    return winUsbHandle_ != nullptr;
 }
 
 void Stream200XlrWinUsb::close() noexcept {
-    if (impl_) impl_->close();
+    std::lock_guard<std::mutex> lk(ioMutex_);
+    if (winUsbHandle_) {
+        auto* handle = static_cast<libusb_device_handle*>(winUsbHandle_);
+        libusb_release_interface(handle, kHsm02InterfaceNumber);
+        libusb_close(handle);
+        winUsbHandle_ = nullptr;
+    }
+    if (deviceHandle_) {
+        libusb_exit(static_cast<libusb_context*>(deviceHandle_));
+        deviceHandle_ = nullptr;
+    }
     info_ = {};
 }
 
 bool Stream200XlrWinUsb::open(std::string& outError) {
     close();
-    int rc = libusb_init(&impl_->ctx);
-    if (rc != 0) {
+    std::lock_guard<std::mutex> lk(ioMutex_);
+
+    libusb_context* ctx = nullptr;
+    int rc = libusb_init(&ctx);
+    if (rc != 0 || !ctx) {
         outError = std::format("libusb_init echoue: {}", libusb_strerror(static_cast<libusb_error>(rc)));
         return false;
     }
+    deviceHandle_ = ctx;
 
-    impl_->handle = libusb_open_device_with_vid_pid(impl_->ctx, kVendorIdHercules, kProductIdStream200Xlr);
-    if (!impl_->handle) {
+    libusb_device_handle* handle = libusb_open_device_with_vid_pid(ctx, kVendorIdHercules, kProductIdStream200Xlr);
+    if (!handle) {
         outError = "Hercules Stream 200 XLR (06F8:E054) non detecte via libusb-1.0 (verifiez les regles udev sous Linux).";
-        impl_->close();
+        libusb_exit(ctx);
+        deviceHandle_ = nullptr;
         return false;
     }
 
-    if (libusb_kernel_driver_active(impl_->handle, kHsm02InterfaceNumber) == 1) {
-        libusb_detach_kernel_driver(impl_->handle, kHsm02InterfaceNumber);
+    if (libusb_kernel_driver_active(handle, kHsm02InterfaceNumber) == 1) {
+        libusb_detach_kernel_driver(handle, kHsm02InterfaceNumber);
     }
 
-    rc = libusb_claim_interface(impl_->handle, kHsm02InterfaceNumber);
+    rc = libusb_claim_interface(handle, kHsm02InterfaceNumber);
     if (rc != 0) {
         outError = std::format("libusb_claim_interface(IF 3) echoue: {}", libusb_strerror(static_cast<libusb_error>(rc)));
-        impl_->close();
+        libusb_close(handle);
+        libusb_exit(ctx);
+        deviceHandle_ = nullptr;
         return false;
     }
-    impl_->interfaceClaimed = true;
 
-    rc = libusb_set_interface_alt_setting(impl_->handle, kHsm02InterfaceNumber, kHsm02AltSettingActive);
+    rc = libusb_set_interface_alt_setting(handle, kHsm02InterfaceNumber, kHsm02AltSettingActive);
     if (rc != 0) {
         outError = std::format("libusb_set_interface_alt_setting(IF 3, Alt 1) echoue: {}", libusb_strerror(static_cast<libusb_error>(rc)));
-        impl_->close();
+        libusb_release_interface(handle, kHsm02InterfaceNumber);
+        libusb_close(handle);
+        libusb_exit(ctx);
+        deviceHandle_ = nullptr;
         return false;
     }
 
     // Vendor Control IN handshake (bmRequestType=0xC1, wIndex=3)
     uint8_t verBuf[2]{};
-    rc = libusb_control_transfer(impl_->handle, 0xC1, 0x10, 0x0000, kHsm02InterfaceNumber, verBuf, sizeof(verBuf), kUsbTimeoutMs);
+    rc = libusb_control_transfer(handle, 0xC1, 0x10, 0x0000, kHsm02InterfaceNumber, verBuf, sizeof(verBuf), kUsbTimeoutMs);
     if (rc < 2 || verBuf[0] != 0x01) {
         outError = "Handshake version protocole HSM02 invalide via libusb.";
-        impl_->close();
+        libusb_release_interface(handle, kHsm02InterfaceNumber);
+        libusb_close(handle);
+        libusb_exit(ctx);
+        deviceHandle_ = nullptr;
         return false;
     }
 
     uint32_t maxTx = 2048, maxRx = 2048;
-    libusb_control_transfer(impl_->handle, 0xC1, 0x01, 0x0000, kHsm02InterfaceNumber,
+    libusb_control_transfer(handle, 0xC1, 0x01, 0x0000, kHsm02InterfaceNumber,
                             reinterpret_cast<uint8_t*>(&maxTx), sizeof(maxTx), kUsbTimeoutMs);
-    libusb_control_transfer(impl_->handle, 0xC1, 0x01, 0x0001, kHsm02InterfaceNumber,
+    libusb_control_transfer(handle, 0xC1, 0x01, 0x0001, kHsm02InterfaceNumber,
                             reinterpret_cast<uint8_t*>(&maxRx), sizeof(maxRx), kUsbTimeoutMs);
 
+    winUsbHandle_ = handle;
     info_.protocolVersionMajor = verBuf[0];
     info_.protocolVersionMinor = verBuf[1];
     info_.maxTxBufferSize = std::clamp<uint32_t>(maxTx, 512, 8192);
@@ -110,13 +115,15 @@ bool Stream200XlrWinUsb::open(std::string& outError) {
 bool Stream200XlrWinUsb::transact(std::span<const uint8_t> txPacket,
                                   std::vector<uint8_t>& rxPacket,
                                   std::string& outError) {
-    if (!isOpen()) {
+    std::lock_guard<std::mutex> lk(ioMutex_);
+    if (!winUsbHandle_) {
         outError = "Peripherique non ouvert.";
         return false;
     }
+    auto* handle = static_cast<libusb_device_handle*>(winUsbHandle_);
 
     int written = 0;
-    int rc = libusb_bulk_transfer(impl_->handle, kHsm02EpOutBulk,
+    int rc = libusb_bulk_transfer(handle, kHsm02EpOutBulk,
                                   const_cast<unsigned char*>(txPacket.data()),
                                   static_cast<int>(txPacket.size()), &written, kUsbTimeoutMs);
     if (rc != 0 || written != static_cast<int>(txPacket.size())) {
@@ -127,7 +134,7 @@ bool Stream200XlrWinUsb::transact(std::span<const uint8_t> txPacket,
     const size_t rxCap = std::max<size_t>(info_.maxRxBufferSize, 512);
     rxPacket.resize(rxCap);
     int readBytes = 0;
-    rc = libusb_bulk_transfer(impl_->handle, kHsm02EpInBulk,
+    rc = libusb_bulk_transfer(handle, kHsm02EpInBulk,
                               rxPacket.data(), static_cast<int>(rxPacket.size()), &readBytes, kUsbTimeoutMs);
     if (rc != 0) {
         outError = std::format("libusb bulk IN echoue: {}", libusb_strerror(static_cast<libusb_error>(rc)));
