@@ -32,6 +32,13 @@ namespace {
 
 using json = nlohmann::json;
 
+std::string jsonStr(const json& j, const char* key) {
+    if (!j.is_object()) return {};
+    auto it = j.find(key);
+    if (it == j.end() || !it->is_string()) return {};
+    return it->get<std::string>();
+}
+
 std::string trimTrailingSlash(std::string_view s) {
     while (!s.empty() && s.back() == '/') s.remove_suffix(1);
     return std::string(s);
@@ -388,7 +395,7 @@ OAuthResult OAuthClient::runDiscordIpcFlow(std::string_view workerBaseUrl) {
     // 2. Handshake + native Discord AUTHORIZE popup
     json frame;
     if (!writeDiscordFrame(hPipe, 0, json{{"v", 1}, {"client_id", clientId}}) ||
-        !readDiscordFrame(hPipe, frame) || frame.value("evt", "") != "READY") {
+        !readDiscordFrame(hPipe, frame) || jsonStr(frame, "evt") != "READY") {
         CloseHandle(hPipe);
         res.error = "Handshake Discord IPC echoue";
         return res;
@@ -410,17 +417,17 @@ OAuthResult OAuthClient::runDiscordIpcFlow(std::string_view workerBaseUrl) {
     }
 
     std::string code;
-    for (int tries = 0; tries < 8; ++tries) {
+    for (int tries = 0; tries < 16; ++tries) {
         json resp;
         if (!readDiscordFrame(hPipe, resp)) break;
-        if (resp.value("nonce", "") == nonce) {
-            if (resp.value("evt", "") == "ERROR") {
+        if (jsonStr(resp, "nonce") == nonce) {
+            if (jsonStr(resp, "evt") == "ERROR") {
                 CloseHandle(hPipe);
                 res.error = "Autorisation refusee dans Discord";
                 return res;
             }
             if (resp.contains("data") && resp["data"].is_object()) {
-                code = resp["data"].value("code", "");
+                code = jsonStr(resp["data"], "code");
             }
             break;
         }
@@ -442,8 +449,8 @@ OAuthResult OAuthClient::runDiscordIpcFlow(std::string_view workerBaseUrl) {
     std::string accessToken, refreshToken;
     try {
         auto tj = json::parse(tokBody);
-        accessToken = tj.value("access_token", "");
-        refreshToken = tj.value("refresh_token", "");
+        accessToken = jsonStr(tj, "access_token");
+        refreshToken = jsonStr(tj, "refresh_token");
     } catch (...) {}
     if (accessToken.empty()) {
         res.error = "Reponse Worker Discord invalide (access_token manquant)";

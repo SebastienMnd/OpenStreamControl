@@ -19,6 +19,20 @@ namespace {
 
 using namespace osc::sdk;
 
+std::string jsonStr(const json& j, const char* key, const char* def = "") {
+    if (!j.is_object()) return def;
+    auto it = j.find(key);
+    if (it == j.end() || !it->is_string()) return def;
+    return it->get<std::string>();
+}
+
+bool jsonBool(const json& j, const char* key, bool def = false) {
+    if (!j.is_object()) return def;
+    auto it = j.find(key);
+    if (it == j.end() || !it->is_boolean()) return def;
+    return it->get<bool>();
+}
+
 std::string getP(const std::map<std::string, std::string>& p, const char* k, const char* def = "") {
     auto it = p.find(k);
     return (it != p.end() && !it->second.empty()) ? it->second : def;
@@ -143,7 +157,7 @@ public:
             close(); errOut = "Handshake IPC echoue"; return false;
         }
         auto ready = readFrame();
-        if (!ready || ready->value("evt", "") != "READY") {
+        if (!ready || jsonStr(*ready, "evt") != "READY") {
             close(); errOut = "Discord READY non recu"; return false;
         }
 
@@ -151,7 +165,7 @@ public:
         std::string token = !providedAccessToken.empty() ? providedAccessToken : loadCachedToken(clientId);
         if (!token.empty()) {
             auto authRes = sendCommand("AUTHENTICATE", {{"access_token", token}});
-            if (authRes && authRes->value("evt", "") != "ERROR") {
+            if (authRes && jsonStr(*authRes, "evt") != "ERROR") {
                 saveCachedToken(clientId, token);
                 authenticated_ = true;
                 return true;
@@ -167,10 +181,10 @@ public:
             if (refRes.ok) {
                 try {
                     auto rj = json::parse(refRes.body);
-                    token = rj.value("access_token", "");
+                    token = jsonStr(rj, "access_token");
                     if (!token.empty()) {
                         auto authRes = sendCommand("AUTHENTICATE", {{"access_token", token}});
-                        if (authRes && authRes->value("evt", "") != "ERROR") {
+                        if (authRes && jsonStr(*authRes, "evt") != "ERROR") {
                             saveCachedToken(clientId, token);
                             authenticated_ = true;
                             return true;
@@ -185,10 +199,10 @@ public:
             {"client_id", clientId},
             {"scopes", json::array({"rpc", "rpc.voice.read", "rpc.voice.write"})}
         });
-        if (!authz || authz->value("evt", "") == "ERROR" || !authz->contains("data")) {
+        if (!authz || jsonStr(*authz, "evt") == "ERROR" || !authz->contains("data") || !(*authz)["data"].is_object()) {
             close(); errOut = "Autorisation Discord refusee"; return false;
         }
-        const std::string code = (*authz)["data"].value("code", "");
+        const std::string code = jsonStr((*authz)["data"], "code");
         if (code.empty()) {
             close(); errOut = "Code OAuth2 vide"; return false;
         }
@@ -203,7 +217,7 @@ public:
             }
             try {
                 auto tj = json::parse(tokRes.body);
-                token = tj.value("access_token", "");
+                token = jsonStr(tj, "access_token");
             } catch (...) {}
         } else {
             const std::string formBody =
@@ -219,7 +233,7 @@ public:
             }
             try {
                 auto tj = json::parse(tokRes.body);
-                token = tj.value("access_token", "");
+                token = jsonStr(tj, "access_token");
             } catch (...) {}
         }
         if (token.empty()) {
@@ -228,7 +242,7 @@ public:
 
         // 6. AUTHENTICATE over IPC pipe
         auto authRes = sendCommand("AUTHENTICATE", {{"access_token", token}});
-        if (!authRes || authRes->value("evt", "") == "ERROR") {
+        if (!authRes || jsonStr(*authRes, "evt") == "ERROR") {
             close(); errOut = "Authentification RPC echouee"; return false;
         }
         saveCachedToken(clientId, token);
@@ -241,10 +255,10 @@ public:
         const std::string nonce = "osc-" + std::to_string(++nonceSeq_);
         json pkt = {{"cmd", cmd}, {"args", args}, {"nonce", nonce}};
         if (!writeFrame(1, pkt)) { close(); return std::nullopt; }
-        for (int tries = 0; tries < 8; ++tries) {
+        for (int tries = 0; tries < 16; ++tries) {
             auto resp = readFrame();
             if (!resp) { close(); return std::nullopt; }
-            if (resp->value("nonce", "") == nonce) return resp;
+            if (jsonStr(*resp, "nonce") == nonce) return resp;
         }
         return std::nullopt;
     }
@@ -352,9 +366,9 @@ int main() {
                     rpc.connectAndAuth(cid, sec, tok, ref, wrk, err);
                 }
                 if (rpc.isConnected()) {
-                    if (auto vs = rpc.sendCommand("GET_VOICE_SETTINGS"); vs && vs->contains("data")) {
-                        const bool m = (*vs)["data"].value("mute", false);
-                        const bool d = (*vs)["data"].value("deaf", false);
+                    if (auto vs = rpc.sendCommand("GET_VOICE_SETTINGS"); vs && vs->contains("data") && (*vs)["data"].is_object()) {
+                        const bool m = jsonBool((*vs)["data"], "mute", false);
+                        const bool d = jsonBool((*vs)["data"], "deaf", false);
                         { std::lock_guard<std::mutex> lk(mtx); muted = m; deafened = d; }
                         pushStatusTiles(m, d, true);
                     }
@@ -365,18 +379,18 @@ int main() {
                         std::string badge = "IDLE";
                         if (vc && vc->contains("data") && (*vc)["data"].is_object()) {
                             const auto& d = (*vc)["data"];
-                            chName = d.value("name", "Salon vocal");
+                            chName = jsonStr(d, "name", "Salon vocal");
                             if (d.contains("voice_states") && d["voice_states"].is_array()) {
                                 badge = std::to_string(d["voice_states"].size());
                                 for (const auto& st : d["voice_states"]) {
-                                    std::string nick = st.value("nick", "");
+                                    std::string nick = jsonStr(st, "nick");
                                     if (nick.empty() && st.contains("user") && st["user"].is_object()) {
-                                        nick = st["user"].value("global_name", "");
-                                        if (nick.empty()) nick = st["user"].value("username", "Membre");
+                                        nick = jsonStr(st["user"], "global_name");
+                                        if (nick.empty()) nick = jsonStr(st["user"], "username", "Membre");
                                     }
                                     bool uMute = false;
                                     if (st.contains("voice_state") && st["voice_state"].is_object()) {
-                                        uMute = st["voice_state"].value("self_mute", false) || st["voice_state"].value("mute", false);
+                                        uMute = jsonBool(st["voice_state"], "self_mute", false) || jsonBool(st["voice_state"], "mute", false);
                                     }
                                     lines.push_back(std::string(uMute ? "[M] " : "[+] ") + nick);
                                 }
@@ -433,16 +447,16 @@ int main() {
                 if (!rpc.isConnected()) rpc.connectAndAuth(cid, sec, tok, ref, wrk, err);
                 if (rpc.isConnected()) {
                     bool curM = false, curD = false;
-                    if (auto vs = rpc.sendCommand("GET_VOICE_SETTINGS"); vs && vs->contains("data")) {
-                        curM = (*vs)["data"].value("mute", false);
-                        curD = (*vs)["data"].value("deaf", false);
+                    if (auto vs = rpc.sendCommand("GET_VOICE_SETTINGS"); vs && vs->contains("data") && (*vs)["data"].is_object()) {
+                        curM = jsonBool((*vs)["data"], "mute", false);
+                        curD = jsonBool((*vs)["data"], "deaf", false);
                     }
                     bool nextM = (actionId == "toggle_mute") ? !curM : curM;
                     bool nextD = (actionId == "toggle_deafen") ? !curD : curD;
                     if (actionId == "toggle_deafen" && nextD) nextM = true;
                     if (actionId == "toggle_mute" && !nextM) nextD = false;
                     auto res = rpc.sendCommand("SET_VOICE_SETTINGS", {{"mute", nextM}, {"deaf", nextD}});
-                    if (res && res->value("evt", "") != "ERROR") {
+                    if (res && jsonStr(*res, "evt") != "ERROR") {
                         { std::lock_guard<std::mutex> lk(mtx); muted = nextM; deafened = nextD; }
                         pushStatusTiles(nextM, nextD, true);
                         handledByRpc = true;

@@ -517,22 +517,31 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
             const std::string workerUrl = msg.value("workerUrl", std::string(kDefaultOAuthWorkerUrl));
             auto cb = asyncReply_;
             std::thread([this, pid, provider, workerUrl, cb = std::move(cb)]() {
-                OAuthResult res = (provider == "discord")
-                    ? OAuthClient::runDiscordIpcFlow(workerUrl)
-                    : OAuthClient::runBrowserFlow(provider, workerUrl);
+                OAuthResult res;
+                try {
+                    res = (provider == "discord")
+                        ? OAuthClient::runDiscordIpcFlow(workerUrl)
+                        : OAuthClient::runBrowserFlow(provider, workerUrl);
 
-                if (res.ok && !pid.empty()) {
-                    std::map<std::string, std::string> merged;
-                    for (const auto& p : engine_.pluginManager().listPlugins()) {
-                        if (p.manifest.id == pid) {
-                            merged = p.settings;
-                            break;
+                    if (res.ok && !pid.empty()) {
+                        std::map<std::string, std::string> merged;
+                        for (const auto& p : engine_.pluginManager().listPlugins()) {
+                            if (p.manifest.id == pid) {
+                                merged = p.settings;
+                                break;
+                            }
                         }
+                        for (const auto& [k, v] : res.settingsPatch) {
+                            merged[k] = v;
+                        }
+                        engine_.pluginManager().setPluginSettings(pid, merged);
                     }
-                    for (const auto& [k, v] : res.settingsPatch) {
-                        merged[k] = v;
-                    }
-                    engine_.pluginManager().setPluginSettings(pid, merged);
+                } catch (const std::exception& ex) {
+                    res.ok = false;
+                    res.error = std::string("Erreur OAuth interne: ") + ex.what();
+                } catch (...) {
+                    res.ok = false;
+                    res.error = "Erreur OAuth interne inconnue";
                 }
 
                 if (cb) {
