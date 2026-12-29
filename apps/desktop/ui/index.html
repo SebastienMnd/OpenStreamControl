@@ -5949,6 +5949,10 @@ function renderThemeStore() {
 const HEADINGS = { general: "Général", appearance: "Apparence", routing: "Routing Audio Windows", dsp: "Audio & DSP XLR", plugins: "Plugins", themes: "Thèmes", about: "À propos" };
 let availableLcdFonts = [{ id: "", name: "Par défaut (Système)" }];
 
+function escHtml(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 function populateAppearanceSelects() {
   const thSel = $("#lcdThemeSelect");
   if (thSel) {
@@ -6989,6 +6993,9 @@ function exportBackendConfig() {
       })),
       encoders: p.encoders.map(e => {
         if (!e) return null;
+        if (e.actionId && e.actionId.startsWith("plugin:")) {
+          return { actionId: e.actionId, source: e.source || "", clickAction: e.clickAction || "mute", step: 2, bus: e.bus || "auto" };
+        }
         if (e.actionId === "bright_ctrl") {
           return { actionId: "bright_ctrl", source: "Luminosite", clickAction: e.clickAction || "toggle_zero", step: 2 };
         }
@@ -7000,18 +7007,24 @@ function exportBackendConfig() {
         }
         return { actionId: e.actionId || "mix_channel", source: e.source, clickAction: e.clickAction || "mute", step: 2, bus: e.bus || "auto" };
       }),
-      buttons: p.buttons.map(b => ({
-        short: b.short ? { actionId: b.short.actionId, label: b.short.label, params: b.short.cfg || {} } : null,
-        long: b.long ? { actionId: b.long.actionId, label: b.long.label, params: b.long.cfg || {} } : null,
-        double: b.double ? { actionId: b.double.actionId, label: b.double.label, params: b.double.cfg || {} } : null
-      }))
+      buttons: p.buttons.map(b => {
+        const mapParams = (cfg) => Object.fromEntries(
+          Object.entries(cfg || {}).map(([k, v]) => [k, typeof v === "string" ? v : (v === undefined || v === null ? "" : String(v))])
+        );
+        return {
+          short: b.short ? { actionId: b.short.actionId, label: b.short.label, params: mapParams(b.short.cfg) } : null,
+          long: b.long ? { actionId: b.long.actionId, label: b.long.label, params: mapParams(b.long.cfg) } : null,
+          double: b.double ? { actionId: b.double.actionId, label: b.double.label, params: mapParams(b.double.cfg) } : null
+        };
+      })
     }))
   };
 }
 
 let _saveTimer = null;
+let backendConfigLoaded = !IS_NATIVE;
 function pushConfigToNative() {
-  if (!IS_NATIVE) return;
+  if (!IS_NATIVE || !backendConfigLoaded) return;
   clearTimeout(_saveTimer);
   _saveTimer = setTimeout(() => {
     sendNative({ cmd: "saveConfig", config: exportBackendConfig() });
@@ -7086,6 +7099,9 @@ function applyBackendConfig(cfg) {
     encoders: [0, 1, 2, 3].map(i => {
       const e = (p.encoders || [])[i];
       if (!e) return null;
+      if (e.actionId && e.actionId.startsWith("plugin:")) {
+        return { actionId: e.actionId, source: e.source || "", clickAction: e.clickAction || "mute", bus: e.bus || "auto" };
+      }
       if (e.actionId === "bright_ctrl") {
         return { actionId: "bright_ctrl", clickAction: e.clickAction || "toggle_zero" };
       }
@@ -7119,6 +7135,7 @@ function applyBackendConfig(cfg) {
     })
   }));
   $$(".lcd-theme-opt").forEach(x => x.classList.toggle("active", x.dataset.lcd === state.lcdTheme));
+  backendConfigLoaded = true;
   _origRenderAll();
 }
 
