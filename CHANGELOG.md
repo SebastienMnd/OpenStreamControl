@@ -6,6 +6,14 @@ Toutes les évolutions notables du **cœur d'OpenStreamControl** (dédié au **H
 
 ---
 
+## [v1.0.5] — Correctif chargement et sauvegarde de la configuration UI
+
+### Correctifs
+- **Persistance des widgets, boutons et encodeurs** : ajout de `escHtml()` manquant dans `populateAppearanceSelects()`, qui interrompait `applyBackendConfig()` au chargement de l'interface et empêchait le rechargement et la sauvegarde des tuiles, boutons et encodeurs.
+- **Protection & sérialisation complète** : verrou `backendConfigLoaded` avant toute écriture de `config.json`, conversion systématique des paramètres de boutons en chaînes et préservation des encodeurs de plugins (`plugin:...`).
+
+---
+
 ## [v1.0.4] — Personnalisation de la police LCD, Onglet Apparence & Synchro audio Creator/Windows
 
 ### Nouveautés
