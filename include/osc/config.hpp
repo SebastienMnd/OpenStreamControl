@@ -73,6 +73,7 @@ struct GeneralSettings {
     int lcdBrightness = 100;             // 20..100
     int encoderSensitivity = 3;          // 1..10 (3 = ~0.0025/tick, fine control)
     int encoderDeadzoneTicks = 2;        // 0..8 raw ticks deadzone
+    float volumeCurveGamma = 1.0f;       // 0.35..3.5 (1.0 = linear, >1 = exponential, <1 = logarithmic)
     bool startWithOs = false;
     bool startMinimized = true;
     bool checkUpdatesOnStartup = true;

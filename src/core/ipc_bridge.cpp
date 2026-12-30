@@ -286,6 +286,10 @@ std::string IpcBridge::handleUiMessage(std::string_view jsonMessage) {
             engine_.setLcdFont(msg.value("font", ""));
             return {};
         }
+        if (cmd == "setVolumeCurveGamma") {
+            engine_.setVolumeCurveGamma(msg.value("gamma", 1.0f), msg.value("persist", true));
+            return {};
+        }
         if (cmd == "browseLcdFont") {
 #ifdef _WIN32
             auto cb = asyncReply_;

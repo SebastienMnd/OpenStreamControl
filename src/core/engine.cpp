@@ -60,6 +60,15 @@ float sensitivityToPerTick(int level1to10) noexcept {
     const int clamped = std::clamp(level1to10, 1, 10);
     return 0.00083f * static_cast<float>(clamped);
 }
+
+float applyVolumeCurve(float linear0to1, float gamma) noexcept {
+    const float x = std::clamp(linear0to1, 0.0f, 1.0f);
+    if (x <= 0.0f) return 0.0f;
+    if (x >= 1.0f) return 1.0f;
+    const float g = std::clamp(gamma, 0.35f, 3.5f);
+    if (std::fabs(g - 1.0f) < 0.01f) return x;
+    return std::pow(x, g);
+}
 } // namespace
 
 uint32_t OpenStreamEngine::lineOutSourceToSwitchBit(std::string_view sourceId) noexcept {
@@ -338,6 +347,37 @@ void OpenStreamEngine::setLcdFont(std::string_view fontId) {
     (void)ConfigStore::save(paths_.configFile, snap);
 }
 
+void OpenStreamEngine::setVolumeCurveGamma(float gamma, bool persist) {
+    const float clamped = std::clamp(gamma, 0.35f, 3.5f);
+    AppConfig snap;
+    {
+        std::lock_guard lk(mtx_);
+        config_.general.volumeCurveGamma = clamped;
+        const auto now = std::chrono::steady_clock::now();
+        for (const char* src : kHardwareBusSources) {
+            const float creCurved = applyVolumeCurve(creatorVol_[src], clamped);
+            const float audCurved = applyVolumeCurve(audienceVol_[src], clamped);
+            if (auto ch = busMixerChannel(src, true)) {
+                device_.postMixerVolume(*ch, creCurved * 100.0f);
+            }
+            if (auto ch = busMixerChannel(src, false)) {
+                device_.postMixerVolume(*ch, audCurved * 100.0f);
+            }
+            if (std::string_view(src) == "Microphone") {
+                targetVol_[src] = audCurved;
+            } else {
+                targetVol_[src] = creCurved;
+            }
+            lastUserEdit_[src] = now;
+            pendingVolWrite_[src] = true;
+        }
+        snap = config_;
+    }
+    if (persist) {
+        (void)ConfigStore::save(paths_.configFile, snap);
+    }
+}
+
 void OpenStreamEngine::cycleLcdTheme() {
     std::string nextId;
     {
@@ -467,12 +507,14 @@ void OpenStreamEngine::toggleOutputMute(std::string_view outputTarget) {
 void OpenStreamEngine::setSourceVolume(std::string_view sourceName, float volume0to1, std::string_view busMode) {
     const std::string key(sourceName);
     const float clamped = std::clamp(volume0to1, 0.0f, 1.0f);
+    float curved = clamped;
     bool applyCreator = false;
     bool applyAudience = false;
     const bool isHwBus = busMixerChannel(key, true).has_value();
 
     {
         std::lock_guard lk(mtx_);
+        curved = applyVolumeCurve(clamped, config_.general.volumeCurveGamma);
         if (isHwBus) {
             const bool activeIsCreator = isCreatorMode_;
             applyCreator  = (busMode == "creator" || busMode == "both" || (busMode == "auto" && activeIsCreator));
@@ -480,7 +522,7 @@ void OpenStreamEngine::setSourceVolume(std::string_view sourceName, float volume
             if (applyCreator) {
                 creatorVol_[key] = clamped;
                 if (key != "Microphone") {
-                    targetVol_[key] = clamped;
+                    targetVol_[key] = curved;
                     lastUserEdit_[key] = std::chrono::steady_clock::now();
                     pendingVolWrite_[key] = true;
                 }
@@ -488,23 +530,23 @@ void OpenStreamEngine::setSourceVolume(std::string_view sourceName, float volume
             if (applyAudience) {
                 audienceVol_[key] = clamped;
                 if (key == "Microphone") {
-                    targetVol_[key] = clamped;
+                    targetVol_[key] = curved;
                     lastUserEdit_[key] = std::chrono::steady_clock::now();
                     pendingVolWrite_[key] = true;
                 }
             }
         } else {
-            targetVol_[key] = clamped;
+            targetVol_[key] = curved;
             lastUserEdit_[key] = std::chrono::steady_clock::now();
             pendingVolWrite_[key] = true;
         }
     }
     if (applyCreator) {
-        if (auto ch = busMixerChannel(key, true)) device_.postMixerVolume(*ch, clamped * 100.0f);
+        if (auto ch = busMixerChannel(key, true)) device_.postMixerVolume(*ch, curved * 100.0f);
         mixerDirty_.store(true);
     }
     if (applyAudience) {
-        if (auto ch = busMixerChannel(key, false)) device_.postMixerVolume(*ch, clamped * 100.0f);
+        if (auto ch = busMixerChannel(key, false)) device_.postMixerVolume(*ch, curved * 100.0f);
         mixerDirty_.store(true);
     }
     uiPushRequested_.store(true);
@@ -719,7 +761,7 @@ void OpenStreamEngine::applyMixPreset(std::string_view snapshotJson) {
                 if (val.contains("v") && val["v"].is_number()) {
                     const float v = std::clamp(val["v"].get<float>(), 0.0f, 1.0f);
                     if (isCre) creatorVol_[src] = v; else audienceVol_[src] = v;
-                    device_.postMixerVolume(*ch, v * 100.0f);
+                    device_.postMixerVolume(*ch, applyVolumeCurve(v, config_.general.volumeCurveGamma) * 100.0f);
                 }
                 if (val.contains("m") && val["m"].is_boolean()) {
                     const bool m = val["m"].get<bool>();
@@ -813,11 +855,11 @@ void OpenStreamEngine::syncHardwareOnConnect() {
         dspSnap = config_.dsp;
         for (const char* src : kHardwareBusSources) {
             if (auto ch = busMixerChannel(src, true)) {
-                device_.postMixerVolume(*ch, creatorVol_[src] * 100.0f);
+                device_.postMixerVolume(*ch, applyVolumeCurve(creatorVol_[src], config_.general.volumeCurveGamma) * 100.0f);
                 device_.postMixerMute(*ch, creatorSrcMuted_[src]);
             }
             if (auto ch = busMixerChannel(src, false)) {
-                device_.postMixerVolume(*ch, audienceVol_[src] * 100.0f);
+                device_.postMixerVolume(*ch, applyVolumeCurve(audienceVol_[src], config_.general.volumeCurveGamma) * 100.0f);
                 device_.postMixerMute(*ch, audienceSrcMuted_[src]);
             }
         }
@@ -947,25 +989,26 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                     const float step = sensitivityToPerTick(config_.general.encoderSensitivity);
                     const float base = doCre ? creatorVol_[enc->source] : audienceVol_[enc->source];
                     const float next = std::clamp(base + static_cast<float>(ev.encoderDelta) * step, 0.0f, 1.0f);
+                    const float nextCurved = applyVolumeCurve(next, config_.general.volumeCurveGamma);
 
                     if (doCre) {
                         creatorVol_[enc->source] = next;
-                        if (auto ch = busMixerChannel(enc->source, true)) device_.postMixerVolume(*ch, next * 100.0f);
+                        if (auto ch = busMixerChannel(enc->source, true)) device_.postMixerVolume(*ch, nextCurved * 100.0f);
                         if (enc->source != "Microphone") {
-                            targetVol_[enc->source] = next;
+                            targetVol_[enc->source] = nextCurved;
                             lastUserEdit_[enc->source] = now;
                             pendingVolWrite_[enc->source] = true;
-                            immediateVolWrite = std::make_pair(enc->source, next);
+                            immediateVolWrite = std::make_pair(enc->source, nextCurved);
                         }
                     }
                     if (doAud) {
                         audienceVol_[enc->source] = next;
-                        if (auto ch = busMixerChannel(enc->source, false)) device_.postMixerVolume(*ch, next * 100.0f);
+                        if (auto ch = busMixerChannel(enc->source, false)) device_.postMixerVolume(*ch, nextCurved * 100.0f);
                         if (enc->source == "Microphone") {
-                            targetVol_["Microphone"] = next;
+                            targetVol_["Microphone"] = nextCurved;
                             lastUserEdit_["Microphone"] = now;
                             pendingVolWrite_["Microphone"] = true;
-                            immediateVolWrite = std::make_pair(std::string("Microphone"), next);
+                            immediateVolWrite = std::make_pair(std::string("Microphone"), nextCurved);
                         }
                     }
                     mixerDirty_.store(true);
@@ -974,9 +1017,9 @@ void OpenStreamEngine::handleHardwareEvent(const hsm::InputEvent& ev, const hsm:
                     const bool editingFwMicInAudience     = (doAud && enc->source == "Microphone" && fwSrc == "Microphone");
                     if (targetVol_.contains(fwSrc) && !editingFwPlaybackInCreator && !editingFwMicInAudience) {
                         if (fwSrc == "Microphone") {
-                            targetVol_["Microphone"] = audienceVol_["Microphone"];
+                            targetVol_["Microphone"] = applyVolumeCurve(audienceVol_["Microphone"], config_.general.volumeCurveGamma);
                         } else if (creatorVol_.contains(fwSrc)) {
-                            targetVol_[fwSrc] = creatorVol_[fwSrc];
+                            targetVol_[fwSrc] = applyVolumeCurve(creatorVol_[fwSrc], config_.general.volumeCurveGamma);
                         }
                         lastUserEdit_[fwSrc] = now;
                         pendingVolWrite_[fwSrc] = true;

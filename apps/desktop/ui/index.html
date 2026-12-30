@@ -2354,6 +2354,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
         Audio &amp; DSP
       </button>
+      <button class="s-tab" data-stab="volcurve">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20C9 20 14 14 21 4"/><line x1="3" y1="20" x2="21" y2="20"/><line x1="3" y1="20" x2="3" y2="4"/></svg>
+        Courbe des canaux
+      </button>
       <button class="s-tab" data-stab="plugins">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66l4.24 4.24M2 12h6m8 0h6"/></svg>
         Plugins
@@ -2715,7 +2719,97 @@
         </div>
       </div>
 
-      <!-- TAB 4: PLUGINS -->
+      <!-- TAB 4: VOLUME CURVE -->
+      <div class="settings-pane" id="pane-volcurve">
+        <div class="s-card" style="gap:12px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+            <div style="display:flex;flex-wrap:wrap;gap:6px" id="vcPresetBtns">
+              <button type="button" class="btn-primary vc-preset-btn" data-vc="linear" style="padding:5px 10px;font-size:11.5px">Linéaire</button>
+              <button type="button" class="btn-ghost vc-preset-btn" data-vc="exp_soft" style="padding:5px 10px;font-size:11.5px">Exponentielle douce</button>
+              <button type="button" class="btn-ghost vc-preset-btn" data-vc="exp_strong" style="padding:5px 10px;font-size:11.5px">Exponentielle forte</button>
+              <button type="button" class="btn-ghost vc-preset-btn" data-vc="log" style="padding:5px 10px;font-size:11.5px">Logarithmique</button>
+            </div>
+            <span style="font-size:11.5px;color:var(--text-muted);font-family:monospace">
+              Exposant γ = <strong id="vcGammaVal" style="color:var(--text)">1.00</strong>
+            </span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;align-items:center">
+            <div style="background:var(--bg-elev,var(--bg-card));border:1px solid var(--border);border-radius:10px;padding:10px">
+              <svg id="vcSvg" viewBox="0 0 360 220" style="width:100%;height:auto;display:block;user-select:none;cursor:grab;touch-action:none">
+                <g stroke="var(--border)" stroke-width="1" opacity="0.6">
+                  <line x1="48" y1="20" x2="48" y2="180" />
+                  <line x1="48" y1="180" x2="340" y2="180" />
+                  <line x1="48" y1="140" x2="340" y2="140" stroke-dasharray="3 3" />
+                  <line x1="48" y1="100" x2="340" y2="100" stroke-dasharray="3 3" />
+                  <line x1="48" y1="60"  x2="340" y2="60"  stroke-dasharray="3 3" />
+                  <line x1="48" y1="20"  x2="340" y2="20"  stroke-dasharray="3 3" />
+                  <line x1="121" y1="20" x2="121" y2="180" stroke-dasharray="3 3" />
+                  <line x1="194" y1="20" x2="194" y2="180" stroke-dasharray="3 3" />
+                  <line x1="267" y1="20" x2="267" y2="180" stroke-dasharray="3 3" />
+                  <line x1="340" y1="20" x2="340" y2="180" stroke-dasharray="3 3" />
+                </g>
+                <line x1="48" y1="180" x2="340" y2="20" stroke="var(--text-muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.45" />
+                <path id="vcArea" fill="var(--accent)" opacity="0.16" d="" />
+                <path id="vcHit" fill="none" stroke="transparent" stroke-width="24" stroke-linecap="round" d="" />
+                <path id="vcPath" fill="none" stroke="var(--accent)" stroke-width="2.75" stroke-linecap="round" d="" />
+                <line id="vcCrossX" x1="194" y1="180" x2="194" y2="100" stroke="var(--ok,#22c55e)" stroke-width="1.15" stroke-dasharray="3 3" opacity="0.7" />
+                <line id="vcCrossY" x1="48" y1="100" x2="194" y2="100" stroke="var(--ok,#22c55e)" stroke-width="1.15" stroke-dasharray="3 3" opacity="0.7" />
+                <circle id="vcEncDot" cx="194" cy="100" r="3.5" fill="var(--ok,#22c55e)" stroke="var(--bg-panel)" stroke-width="1.5" />
+                <g id="vcHandle" style="cursor:ns-resize">
+                  <circle id="vcHandleGlow" cx="194" cy="100" r="13" fill="var(--accent)" opacity="0.22" />
+                  <circle id="vcHandleRing" cx="194" cy="100" r="6.5" fill="var(--accent)" stroke="var(--bg-panel)" stroke-width="2.2" />
+                  <path id="vcHandleArrows" d="" fill="var(--accent)" opacity="0.9" />
+                </g>
+                <g fill="var(--text-muted)" font-size="11.5" font-family="monospace">
+                  <text x="42" y="184" text-anchor="end">0%</text>
+                  <text x="42" y="104" text-anchor="end">50%</text>
+                  <text x="42" y="24"  text-anchor="end">100%</text>
+                  <text x="48"  y="198" text-anchor="middle">0%</text>
+                  <text x="194" y="198" text-anchor="middle">50%</text>
+                  <text x="340" y="198" text-anchor="middle">100%</text>
+                </g>
+                <text x="194" y="214" text-anchor="middle" fill="var(--text-muted)" font-size="11">
+                  Maintenir la courbe et glisser ↑↓ · Double-clic = Linéaire
+                </text>
+              </svg>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="background:var(--bg-elev,var(--bg-card));border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px">
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span style="color:var(--text-muted)">Aperçu encodeur</span>
+                  <strong id="vcEncPctText" style="font-family:monospace">50 %</strong>
+                </div>
+                <input id="vcEncSlider" type="range" min="0" max="100" value="50" />
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
+                  <div>
+                    <div style="font-size:11px;color:var(--text-muted)">Volume appliqué</div>
+                    <div id="vcOutPctText" style="font-size:16px;font-weight:700;font-family:monospace;color:var(--accent)">50 %</div>
+                  </div>
+                  <div>
+                    <div style="font-size:11px;color:var(--text-muted)">Gain DSP</div>
+                    <div id="vcOutDbText" style="font-size:16px;font-weight:700;font-family:monospace">-12.1 dB</div>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:11px">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;color:var(--text-muted);margin-bottom:3px"><span>Position encodeur</span><span id="vcBarEncLbl">50%</span></div>
+                    <div style="height:6px;border-radius:999px;background:var(--border);overflow:hidden"><div id="vcBarEnc" style="height:100%;background:var(--text-muted);width:50%"></div></div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;color:var(--text-muted);margin-bottom:3px"><span>Sortie réelle</span><span id="vcBarOutLbl" style="color:var(--text)">50%</span></div>
+                    <div style="height:6px;border-radius:999px;background:var(--border);overflow:hidden"><div id="vcBarOut" style="height:100%;background:var(--accent);width:50%"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div id="vcHint" style="font-size:11.5px;color:var(--text-muted);line-height:1.45"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: PLUGINS -->
       <div class="settings-pane" id="pane-plugins">
         <div class="field-row">
           <div style="display:flex;gap:6px">
@@ -3159,6 +3253,7 @@ function defaultState() {
     activePage: 0,
     lcdTheme: "midnight",
     lcdFont: "",
+    volumeCurveGamma: 1.0,
     appTheme: "dark",
     lcdBrightness: 85,
     prevBrightness: 85,
@@ -5959,7 +6054,7 @@ function renderThemeStore() {
 }
 
 // Settings modal
-const HEADINGS = { general: "Général", appearance: "Apparence", routing: "Routing Audio Windows", dsp: "Audio & DSP XLR", plugins: "Plugins", themes: "Thèmes", about: "À propos" };
+const HEADINGS = { general: "Général", appearance: "Apparence", routing: "Routing Audio Windows", dsp: "Audio & DSP XLR", volcurve: "Courbe des canaux", plugins: "Plugins", about: "À propos" };
 let availableLcdFonts = [{ id: "", name: "Par défaut (Système)" }];
 
 function escHtml(s) {
@@ -6057,6 +6152,7 @@ function openSettingsTab(tabKey, highlightChannel = null) {
   $$(".settings-pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + tabKey));
   $("#settingsHeading").textContent = HEADINGS[tabKey] || "Paramètres";
   if (tabKey === "appearance") populateAppearanceSelects();
+  if (tabKey === "volcurve") renderVolumeCurveUi();
   if (tabKey === "routing") {
     renderRouting(highlightChannel);
     sendNative({ cmd: "refreshRouting" });
@@ -6070,6 +6166,149 @@ $("#closeSettingsBtn").onclick = () => $("#settingsModal").classList.remove("ope
 $("#settingsModal").onclick = (e) => { if (e.target === $("#settingsModal")) $("#settingsModal").classList.remove("open"); };
 
 $$(".s-tab").forEach(b => b.onclick = () => openSettingsTab(b.dataset.stab));
+
+// Volume Curve direct-manipulation editor (Paramètres > Courbe des canaux)
+const VC_PRESETS = {
+  linear:     { gamma: 1.0, hint: "<strong>Linéaire (γ = 1.00)</strong> : 50 % sur l'encodeur = 50 % en sortie. Réponse uniforme de 0 à 100 %." },
+  exp_soft:   { gamma: 1.8, hint: "<strong>Exponentielle douce (γ = 1.80)</strong> : réglage fin dans les bas volumes (0–50 %), montée plus rapide vers 100 %." },
+  exp_strong: { gamma: 2.5, hint: "<strong>Exponentielle forte (γ = 2.50)</strong> : précision maximale à faible volume (musique de fond, chat), réserve en fin de course." },
+  log:        { gamma: 0.6, hint: "<strong>Logarithmique (γ = 0.60)</strong> : montée rapide dès le début de course et réglage fin entre 60 % et 100 %." }
+};
+let vcHandleX = 0.5;
+let vcDragging = false;
+let vcSendTimer = null;
+
+function pushVolumeCurveToNative(persist) {
+  const g = Math.max(0.35, Math.min(3.5, Number(state.volumeCurveGamma) || 1.0));
+  if (!IS_NATIVE) return;
+  if (persist) {
+    clearTimeout(vcSendTimer);
+    sendNative({ cmd: "setVolumeCurveGamma", gamma: g, persist: true });
+    pushConfigToNative();
+  } else {
+    clearTimeout(vcSendTimer);
+    vcSendTimer = setTimeout(() => {
+      sendNative({ cmd: "setVolumeCurveGamma", gamma: g, persist: false });
+    }, 35);
+  }
+}
+
+function renderVolumeCurveUi() {
+  const svg = $("#vcSvg");
+  if (!svg) return;
+  const X0 = 48, X1 = 340, Y0 = 180, Y1 = 20;
+  const gamma = Math.max(0.35, Math.min(3.5, Number(state.volumeCurveGamma) || 1.0));
+  const applyC = (x) => (x <= 0 ? 0 : (x >= 1 ? 1 : Math.pow(x, gamma)));
+
+  let d = "";
+  for (let i = 0; i <= 64; i++) {
+    const t = i / 64;
+    const px = X0 + t * (X1 - X0);
+    const py = Y0 - applyC(t) * (Y0 - Y1);
+    d += (i === 0 ? "M" : "L") + px.toFixed(1) + " " + py.toFixed(1) + " ";
+  }
+  $("#vcPath").setAttribute("d", d);
+  $("#vcHit").setAttribute("d", d);
+  $("#vcArea").setAttribute("d", d + `L${X1} ${Y0} L${X0} ${Y0} Z`);
+
+  const encPct = $("#vcEncSlider") ? parseFloat($("#vcEncSlider").value) : 50;
+  const t = encPct / 100;
+  const out01 = applyC(t);
+  const outPct = out01 * 100;
+  const ex = X0 + t * (X1 - X0);
+  const ey = Y0 - out01 * (Y0 - Y1);
+  $("#vcCrossX").setAttribute("x1", ex); $("#vcCrossX").setAttribute("x2", ex); $("#vcCrossX").setAttribute("y2", ey);
+  $("#vcCrossY").setAttribute("y1", ey); $("#vcCrossY").setAttribute("y2", ey); $("#vcCrossY").setAttribute("x2", ex);
+  $("#vcEncDot").setAttribute("cx", ex); $("#vcEncDot").setAttribute("cy", ey);
+
+  const hx = X0 + vcHandleX * (X1 - X0);
+  const hy = Y0 - applyC(vcHandleX) * (Y0 - Y1);
+  $("#vcHandleGlow").setAttribute("cx", hx); $("#vcHandleGlow").setAttribute("cy", hy);
+  $("#vcHandleGlow").setAttribute("r", vcDragging ? "16" : "13");
+  $("#vcHandleRing").setAttribute("cx", hx); $("#vcHandleRing").setAttribute("cy", hy);
+  $("#vcHandleArrows").setAttribute("d",
+    `M${hx.toFixed(1)} ${(hy - 18).toFixed(1)} L${(hx - 3.2).toFixed(1)} ${(hy - 13.5).toFixed(1)} L${(hx + 3.2).toFixed(1)} ${(hy - 13.5).toFixed(1)} Z ` +
+    `M${hx.toFixed(1)} ${(hy + 18).toFixed(1)} L${(hx - 3.2).toFixed(1)} ${(hy + 13.5).toFixed(1)} L${(hx + 3.2).toFixed(1)} ${(hy + 13.5).toFixed(1)} Z`
+  );
+
+  $("#vcGammaVal").textContent = gamma.toFixed(2);
+  $("#vcEncPctText").textContent = `${Math.round(encPct)} %`;
+  $("#vcOutPctText").textContent = `${Math.round(outPct)} %`;
+  const dbStr = outPct < 0.15 ? "-∞ dB" : ((12.125 * Math.log2(Math.max(0.15, Math.min(100, outPct)) / 100)).toFixed(1) + " dB");
+  $("#vcOutDbText").textContent = dbStr;
+  $("#vcBarEnc").style.width = `${encPct}%`;
+  $("#vcBarOut").style.width = `${outPct.toFixed(1)}%`;
+  $("#vcBarEncLbl").textContent = `${Math.round(encPct)}%`;
+  $("#vcBarOutLbl").textContent = `${Math.round(outPct)}%`;
+
+  let matched = null;
+  for (const [k, v] of Object.entries(VC_PRESETS)) {
+    if (Math.abs(v.gamma - gamma) < 0.04) { matched = k; break; }
+  }
+  $$(".vc-preset-btn").forEach(b => {
+    b.className = (b.dataset.vc === matched ? "btn-primary" : "btn-ghost") + " vc-preset-btn";
+  });
+  $("#vcHint").innerHTML = matched
+    ? VC_PRESETS[matched].hint
+    : (gamma > 1.0
+      ? `<strong>Courbe exponentielle personnalisée (γ = ${gamma.toFixed(2)})</strong> : plus de précision à bas volume (<code>y = x^${gamma.toFixed(2)}</code>).`
+      : `<strong>Courbe logarithmique personnalisée (γ = ${gamma.toFixed(2)})</strong> : plus de précision à haut volume (<code>y = x^${gamma.toFixed(2)}</code>).`);
+}
+
+$$(".vc-preset-btn").forEach(btn => {
+  btn.onclick = () => {
+    const p = VC_PRESETS[btn.dataset.vc];
+    if (!p) return;
+    state.volumeCurveGamma = p.gamma;
+    vcHandleX = 0.5;
+    renderVolumeCurveUi();
+    pushVolumeCurveToNative(true);
+    toast(`Courbe des canaux : ${btn.textContent}`);
+  };
+});
+if ($("#vcEncSlider")) {
+  $("#vcEncSlider").oninput = () => renderVolumeCurveUi();
+}
+if ($("#vcSvg")) {
+  const vcSvg = $("#vcSvg");
+  const bendVc = (e) => {
+    const rect = vcSvg.getBoundingClientRect();
+    const xSvg = ((e.clientX - rect.left) / rect.width) * 360;
+    const ySvg = ((e.clientY - rect.top) / rect.height) * 220;
+    const xNorm = Math.max(0.12, Math.min(0.88, (xSvg - 48) / (340 - 48)));
+    const yNorm = Math.max(0.02, Math.min(0.98, (180 - ySvg) / (180 - 20)));
+    let nextG = Math.log(yNorm) / Math.log(xNorm);
+    nextG = Math.max(0.35, Math.min(3.5, nextG));
+    if (Math.abs(nextG - 1.0) < 0.05) nextG = 1.0;
+    state.volumeCurveGamma = Number(nextG.toFixed(2));
+    vcHandleX = xNorm;
+    renderVolumeCurveUi();
+    pushVolumeCurveToNative(false);
+  };
+  vcSvg.addEventListener("pointerdown", (e) => {
+    vcDragging = true;
+    vcSvg.style.cursor = "grabbing";
+    vcSvg.setPointerCapture(e.pointerId);
+    bendVc(e);
+  });
+  vcSvg.addEventListener("pointermove", (e) => { if (vcDragging) bendVc(e); });
+  const endVc = () => {
+    if (!vcDragging) return;
+    vcDragging = false;
+    vcSvg.style.cursor = "grab";
+    renderVolumeCurveUi();
+    pushVolumeCurveToNative(true);
+  };
+  vcSvg.addEventListener("pointerup", endVc);
+  vcSvg.addEventListener("pointercancel", endVc);
+  vcSvg.addEventListener("dblclick", () => {
+    state.volumeCurveGamma = 1.0;
+    vcHandleX = 0.5;
+    renderVolumeCurveUi();
+    pushVolumeCurveToNative(true);
+    toast("Courbe réinitialisée en Linéaire");
+  });
+}
 
 // Routing reset button (with confirmation)
 $("#resetRoutingBtn").onclick = () => {
@@ -6989,6 +7228,7 @@ function exportBackendConfig() {
       lcdBrightness: state.lcdBrightness,
       encoderSensitivity: $("#encSens") ? +$("#encSens").value : 3,
       encoderDeadzoneTicks: $("#encDead") ? +$("#encDead").value : 2,
+      volumeCurveGamma: Number(state.volumeCurveGamma) || 1.0,
       startWithOs: $("#autostartToggle") ? $("#autostartToggle").checked : false,
       startMinimized: $("#trayToggle") ? $("#trayToggle").checked : true,
       checkUpdatesOnStartup: $("#autoUpdateToggle") ? $("#autoUpdateToggle").checked : true
@@ -7050,6 +7290,8 @@ function applyBackendConfig(cfg) {
   if (cfg.general) {
     state.lcdTheme = cfg.general.lcdTheme || "midnight";
     state.lcdFont = cfg.general.lcdFont || "";
+    state.volumeCurveGamma = Math.max(0.35, Math.min(3.5, Number(cfg.general.volumeCurveGamma ?? 1.0)));
+    renderVolumeCurveUi();
     applyLcdFontPreview(state.lcdFont);
     populateAppearanceSelects();
     applyAppTheme(cfg.general.appTheme || "dark");

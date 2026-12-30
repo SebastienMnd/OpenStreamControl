@@ -277,6 +277,7 @@ json toJson(const AppConfig& cfg) {
             {"lcdBrightness", cfg.general.lcdBrightness},
             {"encoderSensitivity", cfg.general.encoderSensitivity},
             {"encoderDeadzoneTicks", cfg.general.encoderDeadzoneTicks},
+            {"volumeCurveGamma", cfg.general.volumeCurveGamma},
             {"startWithOs", cfg.general.startWithOs},
             {"startMinimized", cfg.general.startMinimized},
             {"checkUpdatesOnStartup", cfg.general.checkUpdatesOnStartup}
@@ -307,6 +308,7 @@ AppConfig appConfigFromJson(const json& j) {
         cfg.general.lcdBrightness = std::clamp(g.value("lcdBrightness", 100), 0, 100);
         cfg.general.encoderSensitivity = std::clamp(g.value("encoderSensitivity", 3), 1, 10);
         cfg.general.encoderDeadzoneTicks = std::clamp(g.value("encoderDeadzoneTicks", 2), 0, 8);
+        cfg.general.volumeCurveGamma = std::clamp(g.value("volumeCurveGamma", 1.0f), 0.35f, 3.5f);
         cfg.general.startWithOs = g.value("startWithOs", false);
         cfg.general.startMinimized = g.value("startMinimized", true);
         cfg.general.checkUpdatesOnStartup = g.value("checkUpdatesOnStartup", true);
