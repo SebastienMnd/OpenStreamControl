@@ -6,6 +6,14 @@ Toutes les évolutions notables du **cœur d'OpenStreamControl** (dédié au **H
 
 ---
 
+## [v1.0.6] — Courbe de volume interactive des canaux
+
+### Nouveautés
+- **Onglet `Paramètres → Courbe des canaux`** : éditeur de courbe de volume manipulable directement à la souris (`y = x^γ`, glisser ↑↓ sur la courbe comme l'égaliseur, double-clic pour revenir en linéaire), avec 4 presets (*Linéaire*, *Exponentielle douce*, *Exponentielle forte*, *Logarithmique*) et aperçu en direct (`%` + gain DSP en `dB`).
+- **Application temps réel & persistance** : la courbe (`general.volumeCurveGamma`) s'applique instantanément aux bus **Creator**, **Audience** et au Mélangeur audio de Windows, et est enregistrée dans `config.json`.
+
+---
+
 ## [v1.0.5] — Correctif chargement et sauvegarde de la configuration UI
 
 ### Correctifs
